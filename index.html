@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FUAT RDQA exchange visit</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+Lao:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- External CDN Libraries (Loaded immediately for robustness) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Noto Sans Lao', sans-serif;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-700 antialiased pb-12">
+
+    <!-- Loading Indicator -->
+    <div id="loading" class="fixed inset-0 bg-white/90 backdrop-blur-sm flex flex-col justify-center items-center z-[9999] hidden">
+        <div class="w-12 h-12 border-4 border-slate-200 border-t-teal-600 rounded-full animate-spin mb-4"></div>
+        <p id="loading-text" class="text-teal-800 font-bold text-lg">ພວມປະມວນຜົນຂໍ້ມູນ, ກະລຸນາລໍຖ້າ...</p>
+    </div>
+
+    <!-- Custom Toast Notifications -->
+    <div id="toast" class="fixed bottom-5 right-5 px-6 py-4 rounded-2xl shadow-2xl z-[9999] flex items-center gap-3 transition-all duration-300 hidden translate-y-5 opacity-0"></div>
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-teal-700 to-teal-900 text-white pb-24 pt-12 relative overflow-hidden shadow-inner">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="flex items-center justify-center gap-3 mb-6">
+                <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl backdrop-blur-sm shadow-lg">📊</div>
+                <span id="badge-text" class="font-bold text-teal-100 tracking-wider text-sm uppercase">📊 DASHBOARD ຕິດຕາມການນຳໃຊ້ທັກສະ</span>
+            </div>
+            <h1 class="text-3xl md:text-5xl font-extrabold mb-4 leading-tight text-center drop-shadow-md">
+                <span id="header-main-title">ຜົນການຕິດຕາມຫຼັງການຝຶກອົບຮົມ</span>
+                <span id="header-file-name" class="text-2xl md:text-3xl font-medium text-teal-200 block md:inline md:ml-3"></span>
+            </h1>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-16 relative z-20">
+        <!-- Control Card -->
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 md:p-8 mb-8 border border-white/20 shadow-2xl">
+            
+            <!-- Controls Layout -->
+            <div class="flex flex-col lg:flex-row justify-between lg:items-center gap-4 mb-6 pb-6 border-b border-slate-100">
+                <h3 id="filters-header-title" class="font-bold text-slate-800 flex items-center gap-2 text-xl">
+                    <span>🎯</span> ຕົວກັ່ນຕອງຂໍ້ມູນ
+                </h3>
+                
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- Import Trigger Button -->
+                    <input type="file" id="csvFileInput" accept=".csv, .xlsx, .xls" class="hidden" />
+                    <label id="import-btn-label" for="csvFileInput" class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold rounded-xl bg-teal-600 text-white hover:bg-teal-700 cursor-pointer transition-all shadow-md whitespace-nowrap flex-shrink-0 gap-2">
+                        📂 ເລືອກໄຟລ໌ໃໝ່
+                    </label>
+
+                    <!-- Export Dropdown Trigger Button -->
+                    <div class="relative inline-block text-left">
+                        <button id="export-dropdown-btn" type="button" class="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold rounded-xl bg-white text-slate-700 border-2 border-slate-200 hover:border-teal-500 hover:text-teal-700 transition-all shadow-md gap-2">
+                            📥 ສົ່ງອອກເປັນ ▾
+                        </button>
+                        <div id="export-menu" class="hidden absolute right-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-2xl z-[100] min-w-[160px] p-1.5 animate-in fade-in slide-in-from-top-2">
+                            <button id="export-pdf-btn" class="w-full text-left px-4 py-2 hover:bg-red-50 hover:text-red-700 rounded-lg text-xs font-bold transition-all flex items-center gap-2">
+                                📄 ເປັນ PDF
+                            </button>
+                            <button id="export-word-btn" class="w-full text-left px-4 py-2 hover:bg-blue-50 hover:text-blue-700 rounded-lg text-xs font-bold transition-all flex items-center gap-2">
+                                📝 ເປັນ Word (.doc)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Language Selection Toggle (Moved behind the Export Button) -->
+                    <div class="inline-flex rounded-xl p-1 bg-slate-100 border border-slate-200">
+                        <button id="lang-btn-la" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-teal-600 text-white shadow">
+                            LA 🇱🇦
+                        </button>
+                        <button id="lang-btn-en" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-800">
+                            EN 🇺🇸
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Filters Dropdowns Container -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div id="province-dropdown-container"></div>
+                <div id="district-dropdown-container"></div>
+            </div>
+
+            <!-- KPI Cards Container -->
+            <div id="kpi-cards-grid" class="grid grid-cols-2 md:grid-cols-5 gap-4 mt-10 pt-8 border-t border-slate-100"></div>
+        </div>
+
+        <!-- Render Content Area -->
+        <div id="dashboard-printable-area" class="space-y-8 transition-all duration-700"></div>
+
+        <!-- 🤖 AI Data Assistant Chat Card -->
+        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-2xl border border-slate-100 mt-8">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-teal-100 flex items-center justify-center text-xl">🤖</span>
+                    <div>
+                        <h3 id="ai-chat-title" class="font-extrabold text-slate-800 text-lg leading-tight">ຜູ້ຊ່ວຍວິເຄາະຂໍ້ມູນ AI (AI Data Assistant)</h3>
+                        <p class="text-xs text-teal-600 font-semibold flex items-center gap-1.5 mt-0.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+                            AI Connected & Online
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Message Box Container -->
+            <div id="chat-messages-container" class="space-y-4 max-h-[350px] overflow-y-auto p-4 bg-slate-50 border border-slate-200 rounded-2xl custom-scrollbar mb-4">
+                <!-- Welcome Assistant Message -->
+                <div class="flex gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-sm font-bold shadow-md">AI</div>
+                    <div class="bg-teal-50 border border-teal-100 text-teal-900 rounded-2xl p-3.5 max-w-[85%] text-sm leading-relaxed font-medium">
+                        <p id="ai-welcome-msg">ສະບາຍດີ! ຂ້າພະເຈົ້າແມ່ນຜູ້ຊ່ວຍ AI ປະຈຳ Dashboard ນີ້. ທ່ານສາມາດສອບຖາມ ຫຼື ຂໍໃຫ້ວິເຄາະຂໍ້ມູນທີ່ໂຫຼດຢູ່ຂ້າງເທິງນີ້ໄດ້ເລີຍ ເຊັ່ນ: "ສະຫຼຸບອຸປະສັກຫຼັກໃຫ້ແດ່" ຫຼື "ຄົນຕ້ອງການຄວາມຊ່ວຍເຫຼືອດ້ານອຸປະກອນມີຫຍັງແດ່?".</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Form Input Area -->
+            <form id="ai-chat-form" class="flex gap-3">
+                <input type="text" id="ai-chat-input" class="flex-1 px-5 py-3.5 border-2 border-slate-200 focus:border-teal-500 focus:outline-none rounded-2xl text-sm font-semibold transition-all shadow-sm" placeholder="ພິມຄຳຖາມ ຫຼື ຂໍໃຫ້ວິເຄາະຂໍ້ມູນຢູ່ບ່ອນນີ້..." required />
+                <button type="submit" id="ai-send-btn" class="px-6 py-3.5 bg-teal-600 text-white font-bold rounded-2xl hover:bg-teal-700 transition-all shadow-md hover:shadow-teal-500/20 active:scale-[0.98] whitespace-nowrap">
+                    ສົ່ງ (Send)
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- ----------------- JAVASCRIPT LOGIC ----------------- -->
+    <script>
+        // Safeguard global Q207 Option
+        const Q207option = "${Q207option}";
+
+        // Gemini API Configuration
+        const apiKey = ""; // The execution environment will inject this at runtime.
+
+        // Embedded CSV Data (22 Records)
+        const embeddedCSVData = `start,end,Form 1.2.2. Exchange Event Follow-up Form (EEFF),"Thank you for attending the [LEARNING EXCHANGE EVENT] in [LOCATION] on [DATE OF EVENT] organized by the Capacity Strengthening on Maternal Child Health and Nutrition project and supported by USAID. Now that you have had time to reflect on your learning exchange experience, we are interested in learning more about how relevant and useful of the learning exchange event was for you and your organization. We would like your input so that we can improve how we could organize future learning event to help support on your capacity and organization that may be needed. We would like to ask you a few questions and this will only take 10-15 minutes of your time. Your responses will be treated as confidential and we will not associate your name and any response, so please feel free to share your honest feedback.",Please provide the following information. This information will only be used to help us disaggregate information during analysis as needed,201. Name of respondent,202. Please select the date you are completing this assessment.,203. Please select the province of your work location.,204. Please select the district of your work location.,205. Please select if your work location is a Provincial Health Office or a District Health Office.,206. Please tell us if you are female or male.,207. Learning exchange event name:,208. Type of learning event topic(S): (select all that apply),208. Type of learning event topic(S): (select all that apply)/BEmOC/CEmONC,208. Type of learning event topic(S): (select all that apply)/Data Quality,208. Type of learning event topic(S): (select all that apply)/Data visualization,208. Type of learning event topic(S): (select all that apply)/Family Planning/Reproductive Health,208. Type of learning event topic(S): (select all that apply)/Gender Topic,208. Type of learning event topic(S): (select all that apply)/HMIS,208. Type of learning event topic(S): (select all that apply)/Infection Prevention & Control,208. Type of learning event topic(S): (select all that apply)/LMG,208. Type of learning event topic(S): (select all that apply)/M&E,208. Type of learning event topic(S): (select all that apply)/RDQA,208. Type of learning event topic(S): (select all that apply)/COE,208. Type of learning event topic(S): (select all that apply)/QI/QOC,208. Type of learning event topic(S): (select all that apply)/Maternal Health,208. Type of learning event topic(S): (select all that apply)/Newborn,208. Type of learning event topic(S): (select all that apply)/Postnatal Care,208. Type of learning event topic(S): (select all that apply)/Other,"208a. If other, please specify",209. Where did the exchange visit take place?,210. What was the learning exchange? (select one),211. What is the learning exchange type?  (select one),"211a. If other, please specify","301. Reflecting back on the learning exchange event, what are the 1-2 most important or interesting information you learned?","302. Have you used the learned information from the exchange visit in some way in your work? Such as applied the information or knowledge or experience in some way collaboratively with others? IF NO, SKIP TO Q308","303. Among the items you just mentioned, describe how you have used the information with your work?",304. Who did you disseminate knowledge or continues collaborate with?,"305. What changes have you seen/anticipated to see as a result of participation in your work or at your organization, especially on collaboration?",306. What support would you like to sustain those changes?,"307. What challenges, if any, did you experience when trying to apply, demonstrate, employ, illustrate, operate, produce, schedule, show, solve, or use for example?","308. Why do you think you were not able to apply, demonstrate, employ, illustrate, operate, produce, schedule, show, solve, or use for example of those information in your work or at your organization?",309. Do you have any suggestions for types of learning exchange event that should be organized in the future?,THANK YOU FOR YOUR PARTICIPATION,_id,_uuid,_submission_time,_validation_status,_notes,_status,_submitted_by,__version__,_tags,meta/rootUuid,_index
+2026-05-25,2026-05-26,,,,ຈັນກອນ ລຸຍວັນນະລາດ,2026-05-25,Savannakhet,Atsaphone,District Health Office,Female,ການທັດສະນະແລກປ່ຽນກ່ຽວກັບວຽກງານ ການກວດກາຄຸນນະພາບຂໍ້ມູນເປັນປະຈຳ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ເມືອງໄຊ ແຂວງອຸດົມໄຊ,Province-to-province,Study tour,,"1. ການກະກຽມໃນການຈັດ ກິດຈະກໍາ ການຕ້ອນຮັບ ແລະ ອໍານວຍຄວາມສະດວວກໄດ້ດີຫຼາຍ
+2. ລະບົບການເຮັດວຽກຂອງສຸກສາແມ່ນ ມີຄວາມເຂັ້ມແຂງ",Yes,"- ຫລັງຈາກທີ່ເຮົາໄດ້ເຫັນໃນການຈັດຕັ້ງປະຕິບັດຂອງເພິ່ນແລ້ວທາງເຮົາກໍ່ໄດ້ນຳເຮົາມາເປັນບົດຮຽນໃຫ້ແກ່ສຸກສາລາ
+- ນໍາມາປັບໄຊ້ໃນການເຮັດວຽກປະຈໍາວັນໃນເລື້ອງຂອງຂໍ້ມູນ","- ໄດ້ນຳຄວາມຮູ້ມາຜັນຂະຫຍາຍ ແນະນໍາໃຫ້ແກ່ຄູ່ຮ່ວມງານ ແລະ ໃຫ້ທາງສຸກສາລາ
+- ເປັນເລື່ອງເລົ່າໃຫ້ຜູ້ທີ່ບໍ່ໄດ້ໄປນໍາຮັບຮູ້ເຖິງວິທີການຕ່າງໆຂອງແຂວງອື່ນ","- ຫລັງຈາກເຮົາໄດ້ແນະນຳໃຫ້ສຸກສາລາເເຫັນວ່າມີການປ່ຽນແປງຫລາຍຢ່າງເຊັ່ນມີການສ້າງກຣາບ ແລະ ຕິດແຜນພູມການຕິດຕາມພະຍາດ
+- ການເຮັດວຽກຂອງຕົນເອງກ່ຽວກັບຂໍ້ມູນ ມີຄວາມສະດວກ ແລະ ຖຶກຕ້ອງຂື້ນກວ່າເກົ່າ",- ຂໍໃຫ້ທາງໂຄງການສະຫນັບສະຫນູນ ງົບປະມານໃນການລົງໄປຕິດຕາມຊຸກຍູ້,"- ສິ່ງທ້າທາຍແມ່ນການເລີ່ມຈັດຕັ້ງປະຕິບັດໃຫມ່ໆ ຍັງກໍາບໍ່ໄດ້ຂັ້ນຕອນໃນການຈັດຕັ້ງປະຕິບັດ RDQA
+- RDQA ຍັງເປັນເຄື່ອງມືໃໝ່ໃນຮູບແບບໂປແກມ ເອັກເຊວ ທີ່ສາມາດປະມວນຜົນ ແລະ ເຫັນຊ່ອງຫວ່າງທັນທີ",,ຢາກໃຫ້ທາງໂຄງການຈັດທັດສະນະສຶກສາຂື້ນອີກໃນຫລາຍໆແຂວງ,,779576868,ee48e08d-8c9f-4d8c-9cb8-743d8a4bb745,2026-05-25,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:f0e10469-d4ae-470b-8fa7-fc048160667a,25
+2026-05-25,2026-05-26,,,,ນາງ ພິດສະໄໝ ທອງສີອັກສອນ,2026-05-25,Savannakhet,Atsaphone,District hospital,Female,ການທັດສະນະແລກປ່ຽນກ່ຽວກັບວຽກງານ ການກວດກາຄຸນນະພາບຂໍ້ມູນເປັນປະຈຳ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ເມືອງໄຊ ແຂວງອຸດົມໄຊ,Province-to-province,Study tour,,"-ໄດ້ຮຽນຮູ້ດ້ານວຽກງານຂໍ້ມູນຄຸນນະພາບປະຈໍາວັນຈາກແຂວງອື່ນໆ
+-ຮັບຮູ້ ແລະ ແລກປ່ຽນວິທີການຕ່າງໆທີ່ເປັນຂໍ້ສະດວກ ແລະ ສິ່ງທ້າທາຍ
+-ໄດ້ສຶກສາສິ່ງທີ່ສາມາດນໍາໄປໄຊ້ໃນ ແຂວງ ແລະ ເມືອງຂອງຕັນ",Yes,"- ການນໍາໃຊ້ເຂົ້າໃນການລົງຕິດຕາມຊຸກຍູ້ແລະປະເມີນຄຸນນະພາບຂໍ້ມູນປະຈໍາວັນຢູ່ສຸກສາລາ
+- ນໍາໄຊ້ວິທີການແກ້ໄຂ ເມື່ອພົບສິ່ງທ້າທາຍ ແລະ ເຫັນຊ່ອງຫວ່າງກ່ຽວກັບຂໍ້ມູນ","- ໄດ້ໃຊ້ຄວາມຮູ້ຜັນຂະຫຍາຍຕໍ່ໃຫ້ພະນັກງານຢູ່ຫ້ອງການແລະສຸກສາລາທີ່ໄດ້ລົງຕິດຕາມຊຸກຍູ້
+- ເຊັ່ນດຽວກັບເວລາລົງໄປຕິດຕາມຊຸກຍູ້ ສສລ ກໍ່ໄດ້ຍົກຕົວຢ່າງສິ່ງທີ່ໄດ້ຮຽນຮູ້ໃຫ້ ສສລ ຟັງ","- ການເຮັດວຽກຮ່ວມກັນເປັນທີມ, ມີຄວາມຮັບຜິດຊອບໃນໜ້າວຽກ
+- ການປ່ຽນແປງດ້ານຂໍ້ມູນແມ່ນ ຂໍ້ມູນມີຄຸນນະພາບແລະເປັນຂໍ້ມູນທີ່ໜ້າເຊື່ອຖືໄດ້","- ຕ້ອງການອົບຮົມເພີ່ມຕື່ມເພາະຍັງຂາດທັກສະຫຼາຍຢ່າງ
+-ຕ້ອງການທຶນສະໜັບສະໜູນໃນການລົງຕິດຕາມສຸກສາລາຢ່າງເປັນປົກກະຕິ","- ການເຫັນດີ ເຫັນພ້ອມຈາກເພື່ອນຮ່ວມງານ, ຫົວໜ້າສາຍງານ
+- ໃນການລົງຕິດຕາມສຸກສາລາແມ່ນຢາກໃຫ້ທາງໂຄງການເພີ່ມອັດຕານໍ້າມັນໃຫ້ຕື່ມ",,"- ຢາກໃຫ້ທາງໂຄງການຈັດກິດຈະກໍາທັດສະນະສຶກສາ ຂຶ້ນອີກໂດຍຂະຫຍາຍໄປອີກແຂວງໃໝ່
+- ທັດສະນະສຶກສາ ກິດຈະກໍາໃໝ່ທີ່ກ່ຽວຂ້ອງກັບ ການມີສ່ວນຮ່ວຂອງຊຸມຊົນ",,779576943,52300e71-2895-491c-9879-c70bb8c40972,2026-05-25,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:ef1e6820-cdad-41a5-a580-e84743383276,26
+2026-05-25,2026-05-26,,,,ຄຳໝື່ນ ສິງຄູນ,2026-05-25,Savannakhet,Champhone,District Health Office,Male,ການທັດສະນະແລກປ່ຽນກ່ຽວກັບວຽກງານ ການກວດກາຄຸນນະພາບຂໍ້ມູນເປັນປະຈຳ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ແຂວງອຸດົມໄຊ,Province-to-province,Study tour,,"- ໄດ້ຮຽນຮູ້ ກ່ຽວກັບການເຮັດວຽກເປັນທີມ ຂອງເມືອງເພີ່ນ 
+- ສະພາບຂອງຜູ້ມາໃຊ້ບໍລິການສະຖານທີບໍລີການຫລາຍໃນຂັ້ນສຸກສາລາ 
+- ການເຮັດວຽກແບບມີແບບແຜນ ແລະ ເປັນທີມງານ
+- ສະຖານທີ່ບໍລິການ ມີການຕິດແຜນລະອຽດຢູ່ກະດານຂ່າວ  ມີການສະແດງກຣາບ",Yes,"- ສິ່ງທີ່ເຮົານຳມາປະຕິບັດໃນຂັ້ນ ເມືອງ ພວກເຮົາ ກະຄືການສ້າງແບບແຜນ ແລະ ການສະແດງກຣາບ 
+- ການນໍາໃຊ້ຂໍ້ມູນເຂົ້າໃນບົດນຳສະເໜີຕ່າງໆທີ່ໄດ້ຮຽນຮູ້ຈາກກິດຈະກຳ RDQA ຫລາຍຂື້ນ
+- ເວລາໄດ້ຮັບຂໍ້ມູນ ຈະມີການກວດສອບແຫຼ່ງທີ່ມາ ແລະ ປຽບທຽບກັນກ່ອນ",- ເຮົານຳເອົາຄວາມຮູ້ເຫົ່ານັ້ນມາ ຜັນຂະຫຍາຍໃນທີມງານຂັ້ນເມືອງພວກເຮົາ ແລະ ອີກຢ່າງໝື່ງພວກເຮົາຍັງນຳໄປຜັນຂະຫຍາຍໃຫ້ຂັ້ນສຸກສາລາແຕ່ລະແຫ່ງຂອງເມືອງພວກເຮົາອີກດ້ວຍ ໂດຍສະເພາະແມ່ນເລື້ອງການກວດ ຄຸນນະພາບຂໍ້ມູນ,"- ສິ່ງທີ່ເຫັນໄດ້ຄືການເຮັດວຽກເປັນທີມ
+-ມີການສອນວຽກໃຫ້ທຸກຄົນໃນສະຖານທີ່ບໍລິການຂອງພວກເຮົາ ເພື່ອໃຫ້ແຕ່ລະຄົນຮູ້ວຽກຂອງກັນ ແລະ ກັນ ເພື່ອບໍໃຫ້ມີວຽກຄ້າງ ໃນເວລາມີການລາພັກ ຫຼື ລົງວຽກ",ຂໍການສະໜັບສະໜູນງົບປະມານ ເພື່ອອົບຮົມໃຫ້ພະນັກງານເມືອງແລະ ສຸກສາລາແຕ່ລະແຫ່ງ ຂອງພວກເຮົາມີຄວາມເຂັ້ມແຂງ ແລະ ເຂົ້າໃຈໃນໝ້າວຽກຂອງຕົນເອງ ຢ່າງເລີກເຊີ່ງ,"ສີ່ງທ້າທ້ານຫລັກຄື ພະນັກງານເຮົາຍັງຂາດຄວາມຮູ້,ຄວາມສາມາດ ໃນການສະແດງອອກ ຫລື ໃນການນຳສະເໝີ ຂໍ້ມູນຕ່າງ ຖືວ່າຍັງບໍ່ມີປະສົບປະການ ແລະ ພະນັກງານເມືອງ ພວກເຮົາຍັງມີພະນັກງານອາວຸໂສຫລາຍ.",,"ການໄປທັດສະນາຕ່າງໆແຂວງ ຫລື ຕ່າງເມືອງມີຜົນດີຫລາຍ:1.ເຮົາໄດ້ມີການປ່ຽນແປງຕົວເອງແບບອໍໂຕ້.
+2.ໄດ້ເຫັນສີ່ງໃໝ່ໆ ມັນເຮັດໃຫ້ເຮົາໄດ້ບົດຮຽນໃໝ່ໆ ມາເລົ່າສູ່ເມືອງເຮົາຟັງແລ້ວນຳມາຜັນຂະຫຍາຍໃຫ້ເມືອງເອງອີກດ້ວຍ.",,779584272,0423dcc1-c4fd-4ee3-a19b-01fd5b95aa1b,2026-05-25,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:cd365f0f-eacb-40eb-8c74-9e4da44ddd1c,27
+2026-05-25,2026-05-26,,,,ທ ສອນເພັດ ເພັດໂກສົນ,2026-05-25,Savannakhet,Kaysone Phomvihane,Provincial Health Office,Male,ການທັດສະນະແລກປ່ຽນກ່ຽວກັບວຽກງານ ການກວດກາຄຸນນະພາບຂໍ້ມູນເປັນປະຈຳ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ແຂວງອຸດົມໄຊ,Province-to-province,Study tour,,"1. ມີລະບົບການຄຸ້ມຄອງຂໍ້ມູນທີ່ດີ ໂດຍສະເພາະສຸກສາລາທີ່ໄດ້ລົງຢ້ຽມຢາມ.
+2. ມີການຕິດໂຊ ລາຍງານຂໍ້ມູນຂ່າວສານສາທາລະນະສຸກໃນເຂດປົກຄຸມຂອງສຸກສາລາທີ່ສາມາດອ້າງອິງ.
+3. ມີຄວາມເປັນລະບຽບຮຽບຮ້ອຍດີ.",Yes,"1. ໄດ້ນໍາເອົາສິ່ງທີ່ໄດ້ຮູ້, ໄດ້ເຫັນ  ມາແນະນໍາຕໍ່ ໃຫ້ພາກສ່ວນທີ່ກ່ຽວຂອງ. ຫຼືເພື່ອນຮ່ວມງານ ໃຫ້ໄປປະຕິບັດຕໍ່.
+2. ໃຫ້ມີການອັບເດດຂໍ້ມູນຕາມກໍານົດເວລາ. ແລະ ສະແດງຜົນໄສ່ກະດານຂ່າວ","- ໄດ້ແນະນໍາຕໍ່ໃຫ້ ພະນັກງານຂັ້ນເມືອງ ແລະພະນັກງານສຸກສາລາໃຫ້ປະຕິບັດເອົາເປັນແປບຢ່າງ. ກ່ຽວກັບຈຸດດີ ແລະ ວິທີການແກ້ໄຂສິງທ້າທາຍ
+- ວິທີການເຮັດວຽກ, ການແບ່ງຄວາມຮັບຜິດຊອບ ແລະ ການເຮັດວຽກເປັນທີມ","- ປະຈຸບັນແມ່ນຍັງໃຊ້ເວລາໃນການປ່ຽນແປງ ຕ້ອງໄດ້ລໍການຕິດຕາມໃນງວດຕໍ່ໄປ ອາດຈະມີການປ່ຽນແປງ.
+- ສິ່ງທີ່ເຫັນໄດ້ການປ່ຽນແປງ ແມ່ນປັບມາໄຊ້ໃນການເຮດວຽກປະຈໍາວັນ ທີ່ກ່ຽວຂ້ອງກັບຂໍ້ມູນ","- ອັນສໍາທີ່ສຸດໃນປະຈຸບັນນີ້ທີມງານ, ງົບປະມານ ຄືທ່າແຮງໃນການຂະຫຍາຍພື້ນທີ່ເປົ້າໝາຍ.
+ແລະ ສືບຕໍ່ຕິດຕາມສຸກຍູ້ຈົນກວ່າໄດ້ຕາມຕາດໝາຍແລ້ວຈຶ່ງສາມາດວາງມືໄດ້.","- ປະຈຸບັນວຽກງານດັ່ງກ່າວແມ່ນຍັງເປັນວຽກທີ່ໃໝ່ຢູ່ ດັ່ງນັ້ນງົບປະມານຈາກພາກລັດເຂົ້າມາສະໜັບສະໜູນ ແມ່ນຍັງບໍ່ທັນມີເທື່ອ.
+- ຄວາມເຫັນດີເຫັນພ້ອມຂອງທີມງານ, ຫົວໜ້າສາຍງາຍ
+- ທັກສະຄວາມຮູ້ທີ່ແຕກຕ່າງກັນ",,"1. ຂໍໃຫ້ທາງໂູຄງການສືບຕໍ່ຊ່ວຍສະໜັບສະໜູນ.
+2. ຈະໄດ້ຂໍການສະໜັບສະໜູນຈາກພາກລັດຕື່ມ.",,779589096,0b509460-411a-41c3-80f7-8d7298ed4f7f,2026-05-25,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:116e18f3-304c-4027-aecd-85de22d9c68b,28
+2026-05-25,2026-05-26,,,,ນາງ ໂຈມສີ ງ່ມວິໄລ,2026-05-25,Savannakhet,Atsaphone,District Health Office,Female,ການທັດສະນະແລກປ່ຽນກ່ຽວກັບວຽກງານ ການກວດກາຄຸນນະພາບຂໍ້ມູນເປັນປະຈຳ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ຢູ່ແຂວງອຸດົມໄຊ,District-to-district,Study tour,,"- ໄດ້ຮຽນຮູ້ເຖິງການກວດຄຸນນະພາບຂໍ້ມູນໃຫ້ມີຄວາມຖືກຕ້ອງ.ຄົບຖວນ
+ທັນເວລາຮຽນ
+- ຮູ້ວິທີການເຮັດວຽກຂອງ ສຸກສາລາ
+- ຮຽນຮູ້ສິ່ງທ້າທາຍ ແລະ ວິທີການແກ້ໄຂຂອງ ແຕ່ລະຂັ້ນ",Yes,"- ໄດ້ເອົາບົດຮຽນມານໍາໄຊ້ເຂົ້າໃນວຽກງານແມ່ແລະເດັກແລະວຽກອື່ນໆ
+ໃນຂັ້ນເມືອງແລະຂັ້ນສຸກສາລາ
+- ນໍາໄຊ້ວິທີການບັນທຶກ ຈົດແຕ້ມໃຫ້ຖືກກັບແບບຟອມໃຫ້ມີຄວາມຄົບຖວ້ນ.
+ໃນ 6 ອົງປະກອບ
+- ນໍາໄຊ້ວິທີການກວດຄວາມຖືກຕ້ອງ.ຄວາມຕໍ່ເນື່ອງ.ຄວາມຄົບຖ້ວນ.ຄວາມທັນເວລາ",- ໄດ້ເອົາມານໍາໄຊ້ເຂົ້າໃນທິມງານຂັ້ນເມືອງ ແລະ ຂັ້ນສຸກສາລາ ເພື່ອໄຫ້ມີຄວາມຖືກຕ້ອງຕາມແບບແຜນທີ່ກຳນົດໄວ້,"- ເຫັນການປ່ຽນແປງໃນເລື້ອງຂອງຂໍ້ມູນຕ່າງໆໂດຍສະເພາະແມ່ນວຽກແມ່ແລະເດັກ
+-ແບບແຜນ ແລະ ວິທີເຮັດວຽກມີຄວາມເປັນລະບົບຂື້ນ
+- ການສົ່ງບົດລາຍງານມີຄວາມທັນເວລາກວ່າແຕ່ກ່ອນ",- ຕ້ອງການການສະໜັບສະໜູນ ເພື່ອເອົາວຽກດັ່ງກ່າວນີ້ໄປອົບຮົມກັບທີ່ໃຫ້ຂັ້ນສຸກສາລາເພື່ອສ້າງທິມງານໃຫ້ມີຄວາມເຂັ້ມແຂງທາງດ້ານຂໍ້ມູນ,"- ຍັງມີສິ່ງທ້າຍທ້າຍກຽ່ວກັບຄວາມຮູ້ຄວາມສາມາດຂອງພະນັກງານຂັ້ນສຸກສາລາຍັງຈໍາກັດ 
+- ທິມຕິດຕາມຕ້ອງໃດ້ເອົາໄຈໃສ່ຕິດຕາມສອນແລະອົບຮົມກັບທີ່ຢ່າງຕໍ່ເນື່ອງແນະນຳກັບທີ່ເວລາລົງຕິດຕາມ
+- ທິມງານກວດຄຸນນະພາບຂໍ້ມູນຕ້ອງແບ່ງຄວາມຮັບຜິດຊອບໃຫ້ທິມງານເພື່ອຈະເຮັດໃຫ້ໄດ້ຕາມແຜນທີ່ກຳນົດໄວ້",,"ຢາກໄຫ້ມີການທັດສະນະສຶກສາເພື່ອແລກປ່ຽນບົດຮຽນເປັນປົກກະຕິ
+ເປັນການດີທີສຸດ",,779755276,d642b9f8-b374-4535-8dfb-26aa8e8f656d,2026-05-25,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:f1314016-d7c8-41ec-b032-88a4f6c949ff,29
+2026-05-25,2026-05-26,,,,ນາງເທບທິດາ ສິດທິເດດ,2026-05-25,Savannakhet,Atsaphone,District Health Office,Female,ການທັດສະນະແລກປຽ່ນບົດຮຽນກຽ່ວກຫບວຽກງານການກວດຄຸນນະພາບຂໍ້ມູນປະຈຳວັນ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ແຂວງອຸດົມໄຊ,Province-to-province,Study tour,,"1,ໃດ້ຮຽນຮູ້ການສ້າງແຜ່ນພູມຕິດຕາມໂຕເລກການສັກຢາກັນພະຍາດທິ່ເປັນກຮາບຟິກ(Graph)
+2.ໃດ້ຮຽນຮູ້ການເກັບກຳຂໍ້ມູນປະຊາກອນແລະເປົ້າໝາຍໂຕຈິງເພິ່ນໃດ້ມີການແບ່ງຄວາມຮັບຜິດຊອບໃດ້ພະນັກງານຮັບຜິດຊອບບ້ານແລະເກັບກຳເປົ້າໜາຍໂຕຈິງເພື່ອງ່າຍໃນການຈັດຕັ້ງປະຕິບັດວຽກໂດຍສະເພາະ10ໂຕຊີ້ບອກຂອງກະຊວງສາທາ
+3.ໃດ້ຮຽນຮູ້ວິທີການເຮັດວຽກເຊັ່ນ:ພະນັກງານໃນສຸກສາລາສາມາດເຮັດວຽກແທນກັນໃດ້ໜົດທຸກຄົນເພາະເວລາມີອົບຮົມແລ້ວເພິ່ນໃດ້ມາຜັນຂະຫຍາຍໃຫ້ພະນັກງານສຸກສາລາໜົດທຸກຄົນ
+4.ໃດ້ຮຽນຮູ້ການປ້ອນຂໍ້ມູນຖ້າຫາກວ່າສຸກສາລາມີປັນຫາໄຟດັບຫຼືສັນຍານບໍ່ມີເມືອງສາມາດແກ້ໄຂໂດຍເອົາຢຸເຊີຂອງສຸກສາລາໄປປ້ອນຂໍ້ມູນແທນເພື່ອໃຫ້ໃຫນຕາມກຳນົດເວລາ",Yes,"1 ໄດ້ນຳໃຊ້ວິທີການສ້າງ ແລະ ສແດງກຮາບຟິກ
+2.ນໍາໄຊ້ວິທີການເກັບກຳຂໍ້ມູນເປົ້າໝາຍໂຕຈິງໂດຍເລັ່ງໃສ່ກຸ່ມເປົ້າໝາຍສັກວັກຊິນໃນເດັກລຸ່ມ1ປີ
+3.ການປ້ອນມູນ EIR ,ວັນຕໍ່ວັນ","- ໃດ້ເອົາບົດຮຽນທີ່ໃດ້ຈາກການທັດສະນະມາຜັນຂະຫຍາຍໃຫ້ພະນັກງານສຸກສາລາໃນວຽກທີ່ຂ້າພະເຈົ້າຮັບຜິດຊອບໂດຍສະເພາະວຽກສັກຢາກັນພະຍາດ
+- ເຜີຍແຜ່ໃນທີມງານພາຍໃນໜ່ວຍງານດຽວກັນ ກ່ຽວກັບວິທີການເຮັດວຽກ","ຫຼັງຈາກທີ່ໄດ້ຜັນຂະຫຍາຍຕໍ່ໃຫ້ ສຸກສາລາ ສິ່ງທີ່ເຫັນໄດ້ແມ່ນ:
+1. ການແຕ້ມແຜ່ນພູມ ແລະ ການສະແດງທີ່ເປັນກຮາບຟິກໄສ່ກະດານຂ່າວ
+2. ວິທີການເກັບກຳຂໍ້ມູນເປົ້າໝາຍເດັກໂຕຈິງ",ຢາກໃຫ້ໂຄງການສືບຕໍ່ເພື່ອໃຫ້ວຽກງານການປະເມີນຄຸນນະພາບຂໍ້ມູນມີຄວາມເຂັ້ມແຂງ,"1.ພະນັກງານສຸກສາລາຍັງບໍ່ສາມາດເຮັດວຽກແທນກັນໃດ້ນອກຈາກວຽກທີ່ຕົນເອງຖືກແຕ່ງໃຫ້ໃກ້ຮັບຜິດຊອບ
+2. ທັກສະຄວາມຮູ້ຂອງຄູ່ຮ່ວມງານມີລະດັບແຕກຕ່າງກັນ
+3. ການເຫັນດີ ແລະ ການຮ່ວມມືຂອງທີມງານ",,1.ຢາກໃຫ້ມີການທັດສະນະແລກປຽ່ນບົດຮຽນໄປແຂວງອື່ນຕື່ມອີກເພາະການທັດສະນະແລກປຽ່ນບົດຮຽນພວກເຮົາໃດ້ບົດຮຽນຫຼາຍໆຢ່າງທີ່ນຳເມືອຈັດຕັ້ງປະຕິບັດໂຕຈິງໃນເມືອງ ແລະ ແຂວງຂອງພວກເຮົາ,,779765041,fbe74955-88ab-42d5-8315-e28ed6d550ec,2026-05-25,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:fd18f953-a92a-49fe-801c-f6c5b3b7bcc4,30
+2026-05-25,2026-05-26,,,,ນາງ ປາລີຢາ ໄຊຍະສິດ,2026-05-25,Savannakhet,Kaysone Phomvihane,Provincial Health Office,Female,ການທັດສະນະແລກປ່ຽນກ່ຽວກັບວຽກງານ ການກວດກາຄຸນນະພາບຂໍ້ມູນເປັນປະຈຳ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ແຂວງອຸດົມໄຊ,Province-to-province,Study tour,,"ສິ່ງທີ່ໄດ້ຮຽນຮູ້ຈາກການທັດສະນະສຶກສາຄັ້ງນີ້ແມ່ນ:
+1.ໄດ້ແລກປງ່ນຮງນຮູ້ເຊິ່ງກັນແລະກັນລະຫວ່າງແຂວງກ່ຽວກັບເລື້ອງຄຸນນະພາບຂໍ້ມູນ
+2.ໄດ້ຮຽນຮູ້ຮູບແບບວິທີການເຮັດວຽກເປັນທີມ
+3.ໄດ້ແລກປ່ຽນຮຽນຮູ້ສິ່ງທ້າທາຍທີ່ພົບຂອງແຕ່ລະແຂວງ ແລະ ວິທີການແກ້ໄຂ",Yes,"ອີງຈາກບົດຮຽນທີ່ໄດ້ຮັບຈາກຂ້າງເທິງ ໄດ້ມີການມານໍາໄຊ້ອີງຕາມໜ້າວຽກດັ່ງນີ້:
+1.ແມ່ນໄດ້ນໍາໄປປັບປຸງແກ້ໄຂໃນວງກຕົນ ອີງຕາມຄວາມແທດເໝາະ
+2.ນໍາໄຊ້ທັກສະວິທີການເບິ່ງຊ່ອງຫວ່າງ ແລະ ວິທີການແກ້ໄຂ
+3.ໄດ້ມີການແນະນໍາການເກັບກຳຂໍ້ມູນການບັນທືກ ຈົດກ່າຍໃຫ້ດີຂື້ນ","ໃນການຜັນຂະຫຍາຍບົດຮຽນທີ່ໄດ້ຮັບໃນເບື້ອງຕົ້ນແມ່ນ
+1. ປັບໄຊ້ໃນວງກງານຕົນເອງ ອີງຕາມຄວາມສອດຄ່ອງທີ່ເຂົ້າກັນໄດ້
+2. ຜັນຂະຫຍາຍໃຫ້ຂັ້ນເມືອງແລະສຸກສາລາ","1. ເຫັນໄດ້ຈາກການເຮັດວງກຂອງຕົນເອງໄດ້ງ່າຍຂື້ນ
+2.ມີທັກສະການສືສານດີຂື້ນ
+3.ຮູ້ວີທີການເກັບກຳຂໍ້ມູນເຂົ້າໃຈແລະສາມາດແນະນໍາໃຫ້ ຂັ້ນເມືອງແລະສຸກສາລາໄດ້ດີຂື້ນ","1.ຂໍອັບເດດທັກສະດ້ານໄອ ທີວິທີການສ້າງກຣາບ ແລະ ການຄິດໄລຄໍານວນຜົນການຮງນຮູ້ ເວີດ, ເອກແຊວ","1.ງົບປະມານ
+2.ປະສົບການຍັງບໍ່ຫລາຍເຊັນ່ການສ້າງແຜນ. ວີທີການ",,ຂໍໃຫ້ມີກິດຈະກຳໄປທັດສະນະໃນກິດຈະກຳອື່ນຂອງໂຄງການທີ່ຍັງບໍ່ໄດ້ມີທັດສະນະເພື່ອການແລກປງ່ນຮງນຮູ້ຕື່ມເນື່ອງຈາກວ່າກິດຈະກຳໄປທັດສະນະເປັນສີ່ງທີ່ດີແລະສໍາຄັນ,,779776478,d3f56ffb-718a-491a-86d8-5de0bab42126,2026-05-25,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:baecd5cb-2571-491d-931f-08834159d0fe,31
+2026-05-25,2026-05-26,,,,ນ ຄຳພູວັນ ທອງສະຫວັດ,2026-05-25,Savannakhet,Champhone,District Health Office,Female,ການທັດສະນະແລກປ່ຽນກ່ຽວກັບວຽກງານ ການກວດກາຄຸນນະພາບຂໍ້ມູນເປັນປະຈຳ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ແຂວງອຸດົມໄຊ,Province-to-province,Study tour,,"ສິ່ງທີ່ໄດ້ຮຽນຮູ້ຈາກກິດຈກໍາຄັ້ງນີ້ ໃນເວລາລົງຢ້ຽມຢາມ ສຸກສາລາ ແມ່ນ:
+1. ການເຮັດວຽກເປັນລະບົບ, ເປັນທີມ
+2. ພະນັກງານສຸກສາລາເຂົ້າໃຈໜ້າວຽກຂອງຕົນເອງ ໂດຍສະເພາະເວລາທີ່ມີການຂໍຂໍ້ມູນ ເພື່ອໄຊ້ໃນການກວດຄຸນນະພາບຂໍ້ມູນ ອີງຕາມແຫຼ່ງທີ່ມາຂອງເອກະສານ",Yes,"- ຈາກການທີ່ໄດ້ເກັບກໍາເອົາບົດຮຽນທີ່ເປັນຈຸດເດັ່ນນັ້ນ ໄດ້ນຳມາຜັນຂະຫຍາຍເຂົ້າໃນວຽກງານ ທີ່ຕົນເອງຮັບຜິດຊອບ ແລະ ໄປນໍາໄຊ້ໃນເວລາລົງຕິດຕາມຊຸກຍູ້ ສຸກສາລາ
+- ໄດ້ມີການການຈັດສັນແຫຼ່ງຂໍ້ມູນ ແລະບົດາຍງານຕ່າງໆໃຫ້ເປັນລະບົບ","1.ໄດ້ນໍາໄປໄຊ້ໃນເວລາລົງຕິດຕາມຊຸກຍູ້ສຸກສາລາ ແນະນໍາໃຫ້ພະນັກງານສຸກສາລາ ແລະຜູ້ຮັບຜິດຊອບວຽກ RDQA ກ່ຽວກັບວິທີການຂອງແຂວງອື່ນ
+2. ໄດ້ສົນທະນາ ແລະ ແລກປ່ຽນນ້າຜູ້ທີ່ໄດ້ໄປທັດສະນະ ເພື່ອນຳໄປຜັນຂະຫຍາຍໃນ ແຂວງ ແລະ ເມືອງຂອງຕົນ ອີງຕາມວຽກງານ ແລະ ຄວາມເໝາະສົມ","ສິ່ງທີ່ເຫັນໄດ້ໄວຈາກການປ່ຽນປແງແມ່ນ
+1.ການຕິດສະແດງຂໍ້ມູນຕ່າງໆໃນແຜ່ນກະດານຂ່າວສານ
+2.ການເຮັດວຽກແບບມີສ່ວນຮ່ວມຂອງທິມງານ
+3.ແກ້ໄຂບັນຫາບາງຕົວຊີ້ວັດທີ່ຍັງເຮັດຍັງບໍ່ໄດ້ດີ","1.ສະເໜີໃຫ້ທາງໂຄງການເພື່ອຝຶກອົບຮົມອີກ
+2.ໃຫ້ມີການລົງຕິດຕາມຊຸກຍູ້ຢ່າງຕໍ່ເນື່ອງທຸກໆເດືອນຫຼືທຸກ3ເດືອນຈະເປັນການດີ
+3.ສະໜອງອຸປະກອນບາງຢ່າງທີ່ຈຳເປັນຕ້ອງໃຊ້","ສິ່ງທ້າທາຍທີ່ພົບໃນເວລານໍາໄຊ້ບົດຮຽນສ່ວນໃຫ່ຍແມ່ນໃນກໍລະນີ: 
+1. ມີກິດຈະກຳຊ້ອນກັນ, ເປັນບັນຫາທີ່ເຮັດບໍ່ໄດ້ເຕັມທີ່
+2.ວຽກເປັນບາງຢ່າງຕ້ອງໄດ້ຮັບການເຫັນດີຈາກຂ້າງເທິງ",,"1.ໂດຍລວມກໍ່ແມ່ນເຫັນດີກັບທາງໂຄງການ
+2.ຖ້າເປັນໄປໄດ້ 3ເດືອນ 6ເດືອນ/ຄັ້ງຈະດີຫຼາຍ",,779880801,1912c25c-e031-406a-8090-3c5923db8fbf,2026-05-26,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:57d73d5a-e63b-47d1-b220-5bf82fa274d4,32
+2026-05-26,2026-05-26,,,,ພິດສະໄໝ ຈັນດີວີໄຊ,2026-05-25,Savannakhet,Kaysone Phomvihane,Provincial Health Office,Female,ການທັດສະນະແລກປ່ຽນກ່ຽວກັບວຽກງານ ການກວດກາຄຸນນະພາບຂໍ້ມູນເປັນປະຈຳ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ທີ່ ເມືອງໄຊ ແຂວງ ອຸດົມໄຊ (ສຸກສາລາສີງໄຊ),Province-to-province,Study tour,,"- ການຊີ້ນໍາ ນໍາພາໃນການຈັດຕັ້ງປະຕິບັດວຽກງານໃນແຕ່ລະຂັ້ນແມ່ນໄດ້ດີ ແລະເປັບລະບົບ.
+- ລະບົບການເຮັດວຽກ ແລະການແບ່ງຄວາມຮັບຜິດຊອບຢູ່ຂັ້ນສຸກສາລາ (ສາມາດເຮັດແທນກັນໄດ້),ແລະ ລະບັບການເກັບກໍາຂໍ້ມູນໃນແຕ່ລະຕົວຊີ້ວັດຢ່າງເປັນລະບົບ ແລະຄົບຖ້ວນ",No,,,,,," - ເຫດຜົນທີ່ບໍ່ໄດ້ນໍາໄຊ້ ອີງໃສ່ໄລຍະເວລາທີ່ສັ້ນ
+- ມີຫຼາຍກິດຈະກໍາເກີດຂື້ນໃນເວລາດຽວກັນ ແລະ ມີບາງກິດຈະກໍາຕ້ອງໄດ້ເປັນບູລິມະສິດກ່ອນ
+- ແຕ່ບາງຂໍ້ມູນກໍ່ໄດ້ນໍາໄຊ້ໃນວຽກງານປະຈໍາວັນ ເຊັນ: ການກວດຄວາມຖຶກຕ້ອງຂອງຂໍ້ມູນ, ສົມທຽບ ແລະ ສະຫຼຸບສັງລວມ",ຍັງບໍ່ມີເທື່ອ,,779881435,8b5aad8c-92df-4110-9240-0a2370d58964,2026-05-26,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:26f01e38-2009-4616-95f6-8b191d3689c4,33
+2026-05-26,2026-05-26,,,,ທ. ບຸນເພັງ ສຸວັນລາສີ,2026-05-26,Savannakhet,Champhone,District Health Office,Male,ການທັດສະນະແລກປ່ຽນກ່ຽວກັບວຽກງານ ການກວດກາຄຸນນະພາບຂໍ້ມູນເປັນປະຈຳ,RDQA,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,,ແຂວງ ອຸດົມໄຊ,Province-to-province,Study tour,,"- ກ່ຽວກັບການບັນທຶກຂໍ້ມູນປະຈໍາວັນ ທີ່ເປັນລະບົບຄົບຊຸດ ແລະ ສາມາດເຂົ້າໃຈງ່າຍແລະນໍາໄປປະຕິບັດໄດ້ໃນຂັ້ນເມືອງ.
+- ໄດ້ຮຽນຮູ້ປະສົບການແລະແບບແຜນວິທີເຮັດວຽກຂອງກັນແລະກັນກັບແຂວງທີ່ເຂົ້າຮ່ວມ.",Yes,"- ນໍາໃຊ້ເຂົ້າໃນການຕິດຕາມກວດກາການບັນທຶກປະຈໍາວັນ ຂອງສຸກສາລາເປົ້າໝາຍທີ່ໄດ້ເຂົ້າຮ່ວມໃນໂຄງການຢ່າງເປັນປົກກະຕິ.
+- ໄດ້ແນະນໍາໃຫ້ສຸກສາລາໄດ້ເອົາໃຈໃສ່ວຽກທີ່ເຂົາຮັບຜິດຊອບຫຼາຍຂື້ນ.","- ຫຼັກໆແມ່ນໄດຜັນຂະຫຍາຍ ແລະ ແນະນໍາໃຫ້ ສຸກສາລາກ່ອນ
+- ໄດ້ເອົາມາເຜີຍແຜ່ໃຫ້ບັນດາຄະນະນໍາຂອງຫ້ອງການເພື່ອໃຫ້ໄດ້ເຂົ້າໃຈຕໍ່ການເຄື່ອນໄຫວຈັດຕັ້ງປະຕິບັດວຽກRDQA ເພື່ອຈະຂະຫຍາຍໄປໃນສຸກສາລາທີ່ໂຄງການບໍ່ທັນເຂົ້າເຖິງ.","- ການປ່ຽນແປງທີ່ເຫັນແມ່ນ ການເຮັດວຽກເປັນທີມ
+-ມີຄວາມເປັນເອກກະພາບຫຼາຍຂື້ນແລະດີຂື້ນກວ່າເກົ່າຖ້າທຽບໃສ່ໃນໄລຍະຜ່ານມາ.","- ຕ້ອງໄດ້ເອົາໃຈໃສ່ໃຫ້ການສະໜັບສະໜູນທີມງານແລະພາກສ່ວນກ່ຽວຂ້ອງກັບວຽກໃຫ້ມີການເຄືອນໄຫວຢ່າງເປັນປົກກະຕິຕໍ່ເນື່ອງ
+- ພາຍຫຼັງສີ້ນສຸດໂຄງການຕ້ອງໄດ້ສ້າງຄວາມເຂັ້ມແຂງໃຫ້ຜູ້ທີ່ໄດ້ຜ່ານການຝຶກອົບຮົມແລະຈັດຕັ້ງປະຕັິບັດຜ່ານມາແລ້ວ.","- ບາງຄັ້ງອາດຈະພົບບັນຫາດ້ານບຸກຄະລະກອນທີ່ເຄີຍປະຕິບັດວຽກມາແລ້ວມີການປ່ຽນໜ້າທີຮັບຜິດຊອບໃໝ່.
+- ດ້ານງົບປະມານທີ່ນໍາໃຊ້ເຂົ້າໃນການເຄື່ອນໄຫວວຽກງານຕົວຈິງບໍ່ພຽງພໍຖ້າບໍ່ໄດ້ຮັບການສະໜັບຈາກໂຄງການ.",,"- ຢາກໃຫ້ໂຄງການສະໜັບສະໜູນງົບປະມານໃຫ້ທິມງານຂອງແຕ່ລະເມືອງ, ແຂວງໄດ້ໄປທັດສະນະສຶກສາແລກປ່ຽນຕື່ມອີກໃນແຂວງທີ່ບໍ່ທັນໄດ້ເຄີຍເປັນຕົ້ນ ແຂວງຜົ້ງສາລີເພື່ອແລກປ່ຽນກ່ຽວກັບແບບແຜນວິທີເຮັດວຽກຂອງແຕ່ລະແຂວງ.",,779882374,5be39ef2-85f7-47e9-9ab7-6d8a4c2c1475,2026-05-26,,,submitted_via_web,,vGsatDKMqL3QjUgb3CiKJP,,uuid:85f2290f-9d8f-45be-b980-036cb4eeb9a6,34
+
+`;
+
+        // ---------------------------------------------------------
+        // 🌐 Translations Configuration
+        // ---------------------------------------------------------
+        const translations = {
+            la: {
+                title: "ຜົນການຕິດຕາມຫຼັງການທັດສະນະສຶກສາ-ແລກປ່ຽນ ກ່ຽວກັບວຽກງານ RDQA",
+                dashboardBadge: "📊 DASHBOARD ຕິດຕາມການນຳໃຊ້ທັກສະ",
+                filtersTitle: "ຕົວກັ່ນຕອງຂໍ້ມູນ",
+                totalCount: "ທັງໝົດ",
+                selectProvince: "ກະລຸນາເລືອກແຂວງ",
+                selectDistrict: "ກະລຸນາເລືອກເມືອງ",
+                placeholderProvince: "ທັງໝົດ...",
+                placeholderDistrict: "ທັງໝົດ...",
+                importFile: "📂 ເລືອກໄຟລ໌ໃໝ່",
+                exportAs: "📥 ສົ່ງອອກເປັນ ▾",
+                exportPdf: "📄 ເປັນ PDF",
+                exportWord: "📝 ເປັນ Word (.doc)",
+                kpiTarget: "ຈຳນວນເປົ້າໝາຍ",
+                kpiTotal: "ລວມຜູ້ຕອບ",
+                kpiApplied: "ໄດ້ນຳໃຊ້ທັກສະ",
+                kpiMale: "ເພດຊາຍ",
+                kpiFemale: "ເພດຍິງ",
+                unitPeople: "ຄົນ",
+                unitPct: "%",
+                section1Title: "1. ຕົວຢ່າງການນຳໃຊ້ທັກສະ ຫຼື ຄວາມຮູ້",
+                section2Title: "2. ອຸປະສັກທີ່ພົບເຫັນ",
+                section3Title: "3. ຄວາມຕ້ອງການການສະໜັບສະໜູນ (ແຍກຕາມກຸ່ມ)",
+                genderMaleLabel: "👨‍⚕️ ຊາຍ",
+                genderFemaleLabel: "👩‍⚕️ ຍິງ",
+                loadingText: "ພວມປະມວນຜົນຂໍ້ມູນ, ກະລຸນາລໍຖ້າ...",
+                noData: "ບໍ່ພົບຂໍ້ມູນ, ກະລຸນານຳເຂົ້າໄຟລ໌",
+                noObstacles: "ບໍ່ພົບອຸປະສັກ",
+                noSupport: "ບໍ່ມີຂໍ້ມູນຄວາມຕ້ອງການ",
+                exportSuccessPdf: "ສົ່ງອອກເປັນ PDF ສຳເລັດແລ້ວ!",
+                exportSuccessWord: "ສົ່ງອອກເປັນ Word (.doc) ສຳເລັດແລ້ວ!",
+                exportErrorPdf: "ເກີດຂໍ້ຜິດພາດໃນການສົ່ງອອກ PDF",
+                exportErrorWord: "ເກີດຂໍ້ຜິດພາດໃນການສົ່ງອອກ Word",
+                loadSuccessCsv: "ອັບໂຫຼດໄຟລ໌ CSV ສຳເລັດແລ້ວ!",
+                loadSuccessExcel: "ອັບໂຫຼດໄຟລ໌ Excel ສຳເລັດແລ້ວ!",
+                pdfLoadError: "ບໍ່ສາມາດໂຫຼດລະບົບການສົ່ງອອກ PDF ໄດ້",
+                defaultFileName: "ໂຫຼດຂໍ້ມູນອັດຕະໂນມັດ",
+                q2Group1: "ເຕັກນິກການແພດ ແລະ ການກວດເດັກ",
+                q2Group2: "ການຖ່າຍທອດ ແລະ ຝຶກອົບຮົມ",
+                q2Group3: "ການວາງແຜນ ແລະ ຕິດຕາມ",
+                q2Group4: "ອື່ນໆ",
+                q4Group1: "ງົບປະມານ",
+                q4Group2: "ການສ້າງຂີດຄວາມສາມາດ",
+                q4Group3: "ການສະໜອງອຸປະກອນ",
+                q4Group4: "ອື່ນໆ",
+                reportTitle: "ບົດລາຍງານການຕິດຕາມຫຼັງການຝຶກອົບຮົມ",
+                reportDate: "ວັນທີສ້າງບົດລາຍງານ",
+                dynamicTitles: [
+                    "ສິ່ງສຳຄັນ 1-2 ຢ່າງທີ່ໄດ້ຮຽນຮູ້",
+                    "ການນຳໃຊ້ບົດຮຽນເຂົ້າໃນໜ້າວຽກຕົວຈິງ",
+                    "ການແບ່ງປັນ ແລະ ຖ່າຍທອດຄວາມຮູ້",
+                    "ຜົນຮັບ ແລະ ການປ່ຽນແປງທີ່ພົ້ນເດັ່ນ",
+                    "ອຸປະສັກ ແລະ ສິ່ງທ້າທາຍທີ່ພົບເຫັນ",
+                    "ຄວາມຕ້ອງການດ້ານການສະໜັບສະໜູນ",
+                    "ຂໍ້ຄິດເຫັນ ແລະ ຂໍ້ສະເໜີແນະເພີ່ມເຕີມ"
+                ],
+                // AI Translations
+                aiChatTitle: "ຜູ້ຊ່ວຍວິເຄາະຂໍ້ມູນ AI (AI Data Assistant)",
+                aiWelcome: "ສະບາຍດີ! ຂ້າພະເຈົ້າແມ່ນຜູ້ຊ່ວຍ AI ປະຈຳ Dashboard ນີ້. ທ່ານສາມາດສອບຖາມ ຫຼື ຂໍໃຫ້ວິເຄາະຂໍ້ມູນທີ່ໂຫຼດຢູ່ຂ້າງເທິງນີ້ໄດ້ເລີຍ ເຊັ່ນ: \"ສະຫຼຸບອຸປະສັກຫຼັກໃຫ້ແດ່\" ຫຼື \"ຄົນຕ້ອງການຄວາມຊ່ວຍເຫຼືອດ້ານອຸປະກອນມີຫຍັງແດ່?\".",
+                aiPlaceholder: "ພິມຄຳຖາມ ຫຼື ຂໍໃຫ້ວິເຄາະຂໍ້ມູນຢູ່ບ່ອນນີ້...",
+                aiSend: "ສົ່ງ (Send)",
+                aiThinking: "AI ພວມຄິດ ແລະ ວິເຄາະ...",
+                aiError: "ຂໍອະໄພ, ເກີດຂໍ້ຜິດພາດໃນການເຊື່ອມຕໍ່ກັບ AI. ກະລຸນາລອງໃໝ່ອີກຄັ້ງ.",
+                aiNoContext: "ບໍ່ມີຂໍ້ມູນໃນການວິເຄາະ. ກະລຸນານຳເຂົ້າຂໍ້ມູນກ່ອນ!"
+            },
+            en: {
+                title: "Post-Training Follow-Up Results",
+                dashboardBadge: "📊 SKILL APPLICATION MONITORING DASHBOARD",
+                filtersTitle: "Data Filters",
+                totalCount: "Total",
+                selectProvince: "Select Province",
+                selectDistrict: "Select District",
+                placeholderProvince: "All Provinces...",
+                placeholderDistrict: "All Districts...",
+                importFile: "📂 Import File",
+                exportAs: "📥 Export as ▾",
+                exportPdf: "📄 PDF Report",
+                exportWord: "📝 Word Doc (.doc)",
+                kpiTarget: "Target Participants",
+                kpiTotal: "Total Respondents",
+                kpiApplied: "Applied Skills",
+                kpiMale: "Male",
+                kpiFemale: "Female",
+                unitPeople: "Pax",
+                unitPct: "%",
+                section1Title: "1. Examples of Skill or Knowledge Application",
+                section2Title: "2. Identified Obstacles & Challenges",
+                section3Title: "3. Support and Assistance Requests (By Category)",
+                genderMaleLabel: "👨‍⚕️ Male",
+                genderFemaleLabel: "👩‍⚕️ Female",
+                loadingText: "Processing data, please wait...",
+                noData: "No data found, please upload CSV data",
+                noObstacles: "No challenges reported",
+                noSupport: "No support requests logged",
+                exportSuccessPdf: "Exported to PDF successfully!",
+                exportSuccessWord: "Exported to Word (.doc) successfully!",
+                exportErrorPdf: "Failed to export PDF",
+                exportErrorWord: "Failed to export Word file",
+                loadSuccessCsv: "CSV file imported successfully!",
+                loadSuccessExcel: "Excel file imported successfully!",
+                pdfLoadError: "Unable to load PDF export module",
+                defaultFileName: "Auto-loaded Embedded Data",
+                q2Group1: "Clinical & Pediatric Assessment",
+                q2Group2: "Knowledge Sharing & Training",
+                q2Group3: "Planning, Evaluation & Supervision",
+                q2Group4: "Other Classifications",
+                q4Group1: "Budget & Financial Support",
+                q4Group2: "Capacity Building",
+                q4Group3: "Equipment & Medical Supplies",
+                q4Group4: "Other Support Areas",
+                reportTitle: "Post-Training Follow-Up Report",
+                reportDate: "Report Date",
+                dynamicTitles: [
+                    "Key Learnings & Reflections",
+                    "Application of Learnings",
+                    "Knowledge Sharing",
+                    "Outcomes & Significant Changes",
+                    "Obstacles & Challenges",
+                    "Support Required",
+                    "Other Comments & Suggestions"
+                ],
+                // AI Translations
+                aiChatTitle: "AI Data Assistant",
+                aiWelcome: "Hello! I am your AI Assistant for this dashboard. Feel free to ask questions or request analysis based on the active dataset above. (e.g. \"Summarize primary obstacles\" or \"What are the equipment support needs?\")",
+                aiPlaceholder: "Ask a question or request data analysis here...",
+                aiSend: "Send",
+                aiThinking: "AI is thinking & analyzing...",
+                aiError: "Sorry, an error occurred while reaching the AI assistant. Please try again.",
+                aiNoContext: "No data found for analysis. Please load some data first!"
+            }
+        };
+
+        // 🎨 Color Styles configuration
+        const tMap = {
+            'teal': { bg: 'bg-teal-50', border: 'border-teal-200', text: 'text-teal-800', iconBg: 'bg-teal-200', iconText: 'text-teal-700', borderHover: 'hover:border-teal-300', barBg: 'bg-teal-400' },
+            'orange': { bg: 'bg-orange-50', border: 'border-orange-200', text: 'text-orange-800', iconBg: 'bg-orange-200', iconText: 'text-orange-700', borderHover: 'hover:border-orange-300', barBg: 'bg-orange-400' },
+            'purple': { bg: 'bg-purple-50', border: 'border-purple-200', text: 'text-purple-800', iconBg: 'bg-purple-200', iconText: 'text-purple-700', borderHover: 'hover:border-purple-300', barBg: 'bg-purple-400' },
+            'blue': { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-800', iconBg: 'bg-blue-200', iconText: 'text-blue-700', borderHover: 'hover:border-blue-300', barBg: 'bg-blue-400' },
+            'slate': { bg: 'bg-slate-50', border: 'border-slate-200', text: 'text-slate-700', iconBg: 'bg-slate-200', iconText: 'text-slate-600', borderHover: 'hover:border-slate-300', barBg: 'bg-slate-400' },
+            'indigo': { bg: 'bg-indigo-50', border: 'border-indigo-200', text: 'text-indigo-800', iconBg: 'bg-indigo-200', iconText: 'text-indigo-700', borderHover: 'hover:border-indigo-300', barBg: 'bg-indigo-400' },
+            'pink': { bg: 'bg-pink-50', border: 'border-pink-200', text: 'text-pink-800', iconBg: 'bg-pink-200', iconText: 'text-pink-700', borderHover: 'hover:border-pink-300', barBg: 'bg-pink-400' }
+        };
+
+        // State Store
+        const state = {
+            rawData: [],
+            filters: {
+                province: [],
+                district: []
+            },
+            lang: 'la',
+            fileName: '',
+            isCustomFile: false,
+            chatHistory: [] // Store AI Chat conversation turns
+        };
+
+        // Helper translation function
+        function t(key) {
+            return translations[state.lang][key] || key;
+        }
+        
+        // Show Toast Notification Method
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            toast.innerHTML = message;
+            
+            // Adjust styling based on success/error type
+            toast.className = `fixed bottom-5 right-5 px-6 py-4 rounded-2xl shadow-2xl z-[9999] flex items-center gap-3 transition-all duration-300 transform translate-y-0 opacity-100 ${type === 'error' ? 'bg-red-600 text-white' : 'bg-teal-600 text-white'}`;
+            
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-5');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // Initialize App on DOM Load
+        window.onload = function() {
+            state.fileName = t("defaultFileName");
+            showLoading(true);
+            
+            // Parse Embedded CSV immediately
+            if (embeddedCSVData && embeddedCSVData.trim() !== '') {
+                setTimeout(() => {
+                    if (window.Papa) {
+                        window.Papa.parse(embeddedCSVData, {
+                            header: true, skipEmptyLines: true,
+                            complete: function(results) {
+                                processData(results.data);
+                                showLoading(false);
+                            },
+                            error: function(err) {
+                                console.error("Error parsing embedded CSV:", err);
+                                showLoading(false);
+                            }
+                        });
+                    }
+                }, 400);
+            }
+
+            // Setup file upload listener
+            document.getElementById('csvFileInput').addEventListener('change', handleFileUpload);
+            
+            // Dropdown triggers for languages
+            document.getElementById('lang-btn-la').addEventListener('click', () => setLanguage('la'));
+            document.getElementById('lang-btn-en').addEventListener('click', () => setLanguage('en'));
+
+            // Export Actions dropdown trigger
+            const exportBtn = document.getElementById('export-dropdown-btn');
+            const exportMenu = document.getElementById('export-menu');
+            
+            exportBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                exportMenu.classList.toggle('hidden');
+            });
+
+            document.addEventListener('click', () => {
+                exportMenu.classList.add('hidden');
+            });
+
+            document.getElementById('export-pdf-btn').addEventListener('click', exportToPDF);
+            document.getElementById('export-word-btn').addEventListener('click', exportToWord);
+
+            // AI Form Submission Handler
+            document.getElementById('ai-chat-form').addEventListener('submit', handleAIChatSubmit);
+        };
+
+        function showLoading(show) {
+            const loader = document.getElementById('loading');
+            document.getElementById('loading-text').innerText = t("loadingText");
+            if (show) loader.classList.remove('hidden');
+            else loader.classList.add('hidden');
+        }
+
+        function setLanguage(l) {
+            state.lang = l;
+            
+            // Adjust buttons active classes
+            const btnLa = document.getElementById('lang-btn-la');
+            const btnEn = document.getElementById('lang-btn-en');
+            if (l === 'la') {
+                btnLa.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-teal-600 text-white shadow";
+                btnEn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-800";
+            } else {
+                btnEn.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-teal-600 text-white shadow";
+                btnLa.className = "px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-slate-800";
+            }
+
+            updateUI();
+        }
+
+        // 🛡️ Intelligent Key/Header Matcher using Scoring Strategy
+        function findBestKey(keys, patterns, negativePatterns = []) {
+            let bestKey = null;
+            let maxScore = -1;
+
+            keys.forEach(k => {
+                const kl = k.toLowerCase();
+                
+                // Check negative patterns (skip if matched)
+                if (negativePatterns.some(p => kl.includes(p.toLowerCase()))) {
+                    return; 
+                }
+
+                let score = 0;
+                patterns.forEach(p => {
+                    if (p instanceof RegExp) {
+                        if (p.test(k)) {
+                            score += 15;
+                        }
+                    } else if (typeof p === 'string') {
+                        if (kl.includes(p.toLowerCase())) {
+                            score += 10;
+                        }
+                    }
+                });
+
+                if (score > maxScore) {
+                    maxScore = score;
+                    bestKey = k;
+                }
+            });
+
+            return maxScore > 0 ? bestKey : null;
+        }
+
+        function processData(data) {
+            if (!data || data.length === 0) return;
+
+            // 🛡️ Clean hidden characters like BOM and whitespaces from keys
+            const cleanedData = data.map(row => {
+                const cleanedRow = {};
+                Object.keys(row).forEach(key => {
+                    const cleanKey = key.replace(/^\uFEFF/, '').trim();
+                    cleanedRow[cleanKey] = row[key];
+                });
+                return cleanedRow;
+            });
+
+            const keys = Object.keys(cleanedData[0]);
+            const idKey = keys.find(k => k === "_id" || k === "_uuid" || k.toLowerCase().includes("id")) || keys[0];
+            
+            // 1. Province Key
+            const provKey = findBestKey(keys, [
+                "203", "province", "ແຂວງ"
+            ], [
+                "district", "ເມືອງ", "gender", "ເພດ", "name", "ຊື່", "date", "ວັນທີ"
+            ]) || keys.find(k => k.includes("203") || k.includes("ແຂວງ")) || keys[0];
+
+            // 2. District Key
+            const distKey = findBestKey(keys, [
+                "204", "district", "ເມືອງ"
+            ], [
+                "province", "ແຂວງ", "gender", "ເພດ", "name", "ຊື່", "date", "ວັນທີ"
+            ]) || keys.find(k => k.includes("204") || k.includes("ເມືອງ")) || keys[0];
+
+            // 3. Gender Key
+            const genderKey = findBestKey(keys, [
+                "206", "gender", "sex", "ເພດ"
+            ], [
+                "province", "ແຂວງ", "district", "ເມືອງ", "name", "ຊື່", "date", "ວັນທີ"
+            ]) || keys.find(k => k.includes("206") || k.includes("ເພດ")) || keys[0];
+            
+            // 4. Q1 Key / Col AJ (Index 35) -> ໄດ້ນຳໃຊ້ທັກສະ KPI
+            const q1Key = keys.length > 35 ? keys[35] : findBestKey(keys, [
+                /^\s*1[^0-9]/, "applied in your work", "have you applied", "ທ່ານໄດ້ໄຊ້", "ໄດ້ໃຊ້", "ນຳໃຊ້", "q1"
+            ], [
+                "name", "ຊື່", "date", "ວັນທີ", "province", "ແຂວງ", "district", "ເມືອງ", "gender", "ເພດ", "example", "ຕົວຢ່າງ", "obstacle", "ອຸປະສັກ", "support", "ສະໜັບສະໜູນ", "quality", "audit"
+            ]) || keys.find(k => /^\s*1[^0-9]/.test(k)) || keys[0];
+            
+            // 5. Q2 Key (Examples of Skill Application)
+            // Highly critical: negative patterns include 'quality' and 'audit' to prevent matching metadata like 'data_quality'
+            const q2Key = findBestKey(keys, [
+                /^\s*2[^0-9]/, 
+                "example of how you have applied", 
+                "give me an example", 
+                "applied that skill", 
+                "ທ່ານສາມາດໃຫ້ຕົວຢ່າງ", 
+                "ຕົວຢ່າງທີ່ທ່ານນຳໃຊ້", 
+                "q2"
+            ], [
+                "name", "ຊື່", "date", "ວັນທີ", "province", "ແຂວງ", "district", "ເມືອງ", "gender", "ເພດ", "obstacle", "ອຸປະສັກ", "support", "ສະໜັບສະໜູນ", "quality", "audit"
+            ]) || keys.find(k => /^\s*2[^0-9]/.test(k)) || keys[0];
+            
+            // 6. Q3 Key (Obstacles)
+            const q3Key = findBestKey(keys, [
+                /^\s*3[^0-9]/, "not been able to apply", "why do you think", "ເປັນຫຍັງທ່ານຈຶ່ງບໍ່ສາມາດ", "ອຸປະສັກ", "q3"
+            ], [
+                "name", "ຊື່", "date", "ວັນທີ", "province", "ແຂວງ", "district", "ເມືອງ", "gender", "ເພດ", "example", "ຕົວຢ່າງ", "support", "ສະໜັບສະໜູນ", "quality", "audit"
+            ]) || keys.find(k => /^\s*3[^0-9]/.test(k)) || keys[0];
+            
+            // 7. Q4 Key (Support needed)
+            const q4Key = findBestKey(keys, [
+                /^\s*4[^0-9]/, "support do you need", "ທ່ານຕ້ອງການ ການສະໜັບສະໜູນ", "ສະໜັບສະໜູນ", "q4"
+            ], [
+                "name", "ຊື່", "date", "ວັນທີ", "province", "ແວງ", "district", "ເມືອງ", "gender", "ເພດ", "example", "ຕົວຢ່າງ", "obstacle", "ອຸປະສັກ", "quality", "audit"
+            ]) || keys.find(k => /^\s*4[^0-9]/.test(k)) || keys[0];
+
+            state.rawData = cleanedData.map((row, index) => {
+                const provinceVal = row[provKey] ? String(row[provKey]).trim() : "";
+                const districtVal = row[distKey] ? String(row[distKey]).trim() : "";
+                const genderVal = row[genderKey] ? String(row[genderKey]).trim() : "";
+                const usedVal = row[q1Key] ? String(row[q1Key]).trim() : "";
+                
+                // Extract columns AK to AQ (Indices 36 to 42)
+                const dynamicCols = [];
+                for (let i = 36; i <= 42; i++) {
+                    if (i < keys.length) {
+                        dynamicCols.push({
+                            key: keys[i],
+                            val: row[keys[i]] ? String(row[keys[i]]).trim() : ""
+                        });
+                    }
+                }
+
+                const q2Val = row[q2Key] ? String(row[q2Key]).trim().replace(/ປີນຜົວ/g, 'ປິ່ນປົວ').replace(/ປີນປົວ/g, 'ປິ່ນປົວ') : "";
+                const q3Val = row[q3Key] ? String(row[q3Key]).trim().replace(/ປີນຜົວ/g, 'ປິ່ນປົວ').replace(/ປີນປົວ/g, 'ປິ່ນປົວ') : "";
+                const q4Val = row[q4Key] ? String(row[q4Key]).trim().replace(/ປີນຜົວ/g, 'ປິ່ນປົວ').replace(/ປີນປົວ/g, 'ປິ່ນປົວ') : "";
+
+                return {
+                    _id: row[idKey] ? String(row[idKey]).trim() : `REC-${index+1}`,
+                    province: provinceVal === "undefined" || provinceVal === "null" ? "" : provinceVal,
+                    district: districtVal === "undefined" || districtVal === "null" ? "" : districtVal,
+                    gender: genderVal === "undefined" || genderVal === "null" ? "" : genderVal,
+                    used: usedVal === "undefined" || usedVal === "null" ? "" : usedVal,
+                    dynamicCols: dynamicCols,
+                    q2_raw: q2Val === "undefined" || q2Val === "null" ? "" : q2Val,
+                    q3_raw: q3Val === "undefined" || q3Val === "null" ? "" : q3Val,
+                    q4_raw: q4Val === "undefined" || q4Val === "null" ? "" : q4Val,
+                };
+            }).filter(r => r.province || r.district);
+
+            state.filters.province = [];
+            state.filters.district = [];
+            updateUI();
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            showLoading(true);
+            state.isCustomFile = true;
+            state.fileName = file.name;
+
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+
+            setTimeout(() => {
+                if (fileExtension === 'csv') {
+                    window.Papa.parse(file, {
+                        header: true, skipEmptyLines: true,
+                        complete: function(results) { 
+                            processData(results.data); 
+                            showLoading(false);
+                            showToast(t("loadSuccessCsv"));
+                        }
+                    });
+                } else if (fileExtension === 'xlsx' || fileExtension === 'xls') {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        try {
+                            const data = e.target.result;
+                            const xlsxLib = window.XLSX || (typeof XLSX !== 'undefined' ? XLSX : null);
+                            
+                            if (!xlsxLib) {
+                                showToast("XLSX Library not fully loaded yet. Injecting backup CDN...", "error");
+                                const script = document.createElement('script');
+                                script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+                                script.onload = () => {
+                                    showToast("XLSX Library loaded! Please try importing again.", "success");
+                                };
+                                document.body.appendChild(script);
+                                showLoading(false);
+                                return;
+                            }
+
+                            const workbook = xlsxLib.read(data, { type: 'binary' });
+                            const json = xlsxLib.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: "" });
+                            processData(json);
+                            showLoading(false);
+                            showToast(t("loadSuccessExcel"));
+                        } catch (err) {
+                            console.error("Excel Read Error: ", err);
+                            showToast("Failed to parse Excel file.", "error");
+                            showLoading(false);
+                        }
+                    };
+                    reader.readAsBinaryString(file);
+                }
+            }, 100);
+        }
+
+        // Computed Filter logic
+        function getFilteredData() {
+            return state.rawData.filter(row => {
+                if (state.filters.province.length > 0 && !state.filters.province.includes(row.province)) return false;
+                if (state.filters.district.length > 0 && !state.filters.district.includes(row.district)) return false;
+                return true;
+            });
+        }
+
+        function calculateKPIs(filtered) {
+            let maleCount = 0, femaleCount = 0, usedCount = 0;
+            filtered.forEach(r => {
+                if (r.gender.includes('ຊາຍ') || r.gender.toLowerCase() === 'male') maleCount++;
+                if (r.gender.includes('ຍິງ') || r.gender.toLowerCase() === 'female') femaleCount++;
+                
+                // 🛡️ Robust check for "Yes", "yes", "Y", "ໄດ້ໃຊ້", "ໄດ້"
+                const usedLower = r.used ? r.used.toLowerCase().trim() : "";
+                const isUsed = usedLower && (
+                    usedLower === 'yes' || 
+                    usedLower === 'y' || 
+                    usedLower.includes('yes') ||
+                    usedLower.includes('ໄດ້') || 
+                    usedLower === '1' || 
+                    usedLower === 'true'
+                ) && !usedLower.includes('ບໍ່') && !usedLower.includes('not') && !usedLower.includes('no');
+                
+                if (isUsed) usedCount++;
+            });
+            const totalGen = maleCount + femaleCount || 1;
+            const tRec = filtered.length || 1;
+            return {
+                total: filtered.length,
+                maleCount,
+                femaleCount,
+                usedCount,
+                malePct: Math.round((maleCount/totalGen)*100) || 0,
+                femalePct: Math.round((femaleCount/totalGen)*100) || 0,
+                usedPct: Math.round((usedCount/tRec)*100) || 0
+            };
+        }
+
+        // Render Dropdown Component (Multi-Select style)
+        function renderDropdown(elementId, label, placeholder, options, selected, onChange) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = `
+                <label class="block text-sm font-bold text-slate-500 mb-2 ml-1">${label}</label>
+                <div class="relative dropdown-container">
+                    <button type="button" class="dropdown-trigger w-full text-left px-5 py-3.5 bg-white border-2 border-slate-200 rounded-2xl flex justify-between items-center text-sm transition-all shadow-sm hover:border-teal-500 hover:shadow-md">
+                        <span class="truncate pr-4 font-semibold text-slate-700">${selected.length > 0 ? selected.join(', ') : placeholder}</span>
+                        <span class="text-slate-400">▼</span>
+                    </button>
+                    <div class="dropdown-menu hidden absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-2xl z-[100] max-h-60 overflow-y-auto p-2">
+                        ${options.length > 0 ? options.map(opt => `
+                            <label class="flex items-center px-4 py-2.5 hover:bg-teal-50 rounded-xl cursor-pointer transition-colors group">
+                                <input type="checkbox" value="${opt}" ${selected.includes(opt) ? 'checked' : ''} class="w-4 h-4 text-teal-600 rounded-md border-slate-300 focus:ring-teal-500 mr-4 transition-all">
+                                <span class="text-sm font-medium text-slate-700 group-hover:text-teal-700">${opt}</span>
+                            </label>
+                        `).join('') : `<div class="p-4 text-center text-sm text-slate-400 font-medium">No options available</div>`}
+                    </div>
+                </div>
+            `;
+            
+            const trigger = container.querySelector('.dropdown-trigger');
+            const menu = container.querySelector('.dropdown-menu');
+            
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                // Close other menus
+                document.querySelectorAll('.dropdown-menu').forEach(m => {
+                    if (m !== menu) m.classList.add('hidden');
+                });
+                menu.classList.toggle('hidden');
+            });
+            
+            const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const currentSelected = Array.from(checkboxes)
+                        .filter(c => c.checked)
+                        .map(c => c.value);
+                    onChange(currentSelected);
+                });
+            });
+        }
+
+        // Close dropdowns on clicking away
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.add('hidden'));
+        });
+
+        // 🔄 Main Update UI Loop
+        function updateUI() {
+            // Header
+            document.getElementById('badge-text').innerText = t("dashboardBadge");
+            document.getElementById('header-main-title').innerText = t("title");
+            
+            const fileTitleStr = state.isCustomFile ? state.fileName.replace(/\.[^/.]+$/, "") : "";
+            document.getElementById('header-file-name').innerText = fileTitleStr ? `(${fileTitleStr})` : "";
+
+            // Controls
+            document.getElementById('filters-header-title').innerText = t("filtersTitle");
+            document.getElementById('import-btn-label').innerText = t("importFile");
+            document.getElementById('export-dropdown-btn').innerText = t("exportAs");
+            document.getElementById('export-pdf-btn').innerText = t("exportPdf");
+            document.getElementById('export-word-btn').innerText = t("exportWord");
+
+            // AI UI Translates
+            document.getElementById('ai-chat-title').innerText = t("aiChatTitle");
+            document.getElementById('ai-welcome-msg').innerText = t("aiWelcome");
+            document.getElementById('ai-chat-input').setAttribute('placeholder', t("aiPlaceholder"));
+            document.getElementById('ai-send-btn').innerText = t("aiSend");
+
+            const filtered = getFilteredData();
+            const kpis = calculateKPIs(filtered);
+
+            // Render filter Selects
+            const allProvinces = [...new Set(state.rawData.map(r => r.province))].filter(p => p !== "ບໍ່ລະບຸ" && p !== "").sort();
+            const allDistricts = [...new Set(state.rawData.map(r => r.district))].filter(d => d !== "ບໍ່ລະບຸ" && d !== "").sort();
+
+            renderDropdown("province-dropdown-container", t("selectProvince"), t("placeholderProvince"), allProvinces, state.filters.province, (selected) => {
+                state.filters.province = selected;
+                updateUI();
+            });
+
+            renderDropdown("district-dropdown-container", t("selectDistrict"), t("placeholderDistrict"), allDistricts, state.filters.district, (selected) => {
+                state.filters.district = selected;
+                updateUI();
+            });
+
+            // Render KPI cards
+            const kpiGrid = document.getElementById('kpi-cards-grid');
+            kpiGrid.innerHTML = `
+                ${renderKPICard(t("kpiTarget"), "11", t("unitPeople"), "orange", "🎯")}
+                ${renderKPICard(t("kpiTotal"), kpis.total, t("unitPeople"), "blue", "✍️")}
+                ${renderKPICard(t("kpiApplied"), kpis.usedCount + " " + t("unitPeople"), "(" + kpis.usedPct + "%)", "emerald", "✅")}
+                ${renderKPICard(t("kpiMale"), kpis.maleCount + " " + t("unitPeople"), "(" + kpis.malePct + "%)", "indigo", "👔")}
+                ${renderKPICard(t("kpiFemale"), kpis.femaleCount + " " + t("unitPeople"), "(" + kpis.femalePct + "%)", "pink", "👗")}
+            `;
+
+            // Render main dashboard list/grid items
+            const contentArea = document.getElementById('dashboard-printable-area');
+            if (state.rawData.length > 0) {
+                let contentHTML = '';
+                const hasNewFormat = state.rawData[0].dynamicCols && state.rawData[0].dynamicCols.length > 0;
+
+                if (hasNewFormat) {
+                    const cols = state.rawData[0].dynamicCols;
+                    const icons = ['💡', '🎯', '⚙️', '📈', '🤝', '📋', '📌'];
+                    const colors = ['teal', 'blue', 'orange', 'purple', 'indigo', 'pink', 'slate'];
+
+                    cols.forEach((colObj, idx) => {
+                        // Remove leading numbers (e.g. "301. ", "302 ")
+                        let cleanKey = colObj.key.replace(/^\d+[\.\)]?\s*/, '').trim();
+                        let sectionTitle = cleanKey;
+                        
+                        // If language is Lao and the header is still in English (no Lao characters) -> Translate it
+                        if (state.lang === 'la' && !/[\u0E80-\u0EFF]/.test(cleanKey)) {
+                            sectionTitle = translations.la.dynamicTitles[idx] || cleanKey;
+                        } 
+                        // If language is English and text is too long, use short clean version
+                        else if (state.lang === 'en' && cleanKey.length > 45) {
+                            sectionTitle = translations.en.dynamicTitles[idx] || cleanKey;
+                        }
+                        
+                        const icon = icons[idx % icons.length];
+                        const color = colors[idx % colors.length];
+                        
+                        contentHTML += `
+                            <div class="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-100 mb-8 animate-in fade-in duration-500">
+                                <h3 class="text-xl md:text-2xl font-bold text-slate-800 flex items-center gap-3 mb-8">
+                                    <span class="w-10 h-10 rounded-full bg-${color}-100 text-${color}-600 flex items-center justify-center text-xl shrink-0">${icon}</span>
+                                    <span class="leading-tight">${sectionTitle}</span>
+                                </h3>
+                                <div id="dynamic-section-${idx}" class="custom-scrollbar max-h-[600px] overflow-y-auto pr-3">
+                                    ${renderDynamicList(filtered, idx, color)}
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    contentHTML = `
+                        <!-- Section Q2 -->
+                        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-100 overflow-hidden mb-8">
+                            <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-3 mb-8">
+                                <span class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-xl">💡</span>
+                                ${t("section1Title")}
+                            </h3>
+                            <div id="q2-section" class="custom-scrollbar max-h-[800px] overflow-y-auto pr-3">
+                                ${renderGroupedQ2(filtered)}
+                            </div>
+                        </div>
+
+                        <!-- Section Q3 -->
+                        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-100 mb-8">
+                            <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-3 mb-8">
+                                <span class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center text-xl">⚠️</span>
+                                ${t("section2Title")}
+                            </h3>
+                            <div id="q3-section" class="space-y-4 custom-scrollbar max-h-[400px] overflow-y-auto pr-2">
+                                ${renderQ3List(filtered)}
+                            </div>
+                        </div>
+                            
+                        <!-- Section Q4 -->
+                        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-xl border border-slate-100">
+                            <h3 class="text-2xl font-bold text-slate-800 flex items-center gap-3 mb-8">
+                                <span class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center text-xl">🚀</span>
+                                ${t("section3Title")}
+                            </h3>
+                            <div id="q4-section" class="custom-scrollbar max-h-[800px] overflow-y-auto pr-2">
+                                ${renderGroupedQ4(filtered)}
+                            </div>
+                        </div>
+                    `;
+                }
+                contentArea.innerHTML = contentHTML;
+            } else {
+                contentArea.innerHTML = `
+                    <div class="text-center py-20 bg-white rounded-3xl border-2 border-dashed border-slate-200 mt-8 shadow-sm">
+                        <div class="text-6xl mb-4">📭</div>
+                        <h4 class="text-xl font-bold text-slate-400">${t("noData")}</h4>
+                    </div>
+                `;
+            }
+        }
+
+        // Helper function ສຳລັບການຈັດການ ຂີດຫົວແຖວ ແລະ ລົງແຖວໃໝ່
+        function formatTextWithBullets(text, textClass) {
+            if (text.includes('-')) {
+                let items = text.split(/(?:\n|^)\s*-\s*|\s+-\s+/).filter(item => item.trim() !== '');
+                if (items.length > 1 || text.startsWith('-')) {
+                    return '<ul class="list-none space-y-2">' + items.map(i => `<li class="flex gap-2.5 items-start"><span class="${textClass} mt-0.5 font-bold">-</span><span class="whitespace-pre-line">${i.trim()}</span></li>`).join('') + '</ul>';
+                }
+            }
+            return `<div class="flex gap-2.5 items-start"><span class="${textClass} mt-0.5">●</span><span class="whitespace-pre-line">${text}</span></div>`;
+        }
+
+        function renderDynamicList(filtered, colIdx, colorTheme) {
+            const validRows = filtered.filter(r => r.dynamicCols && r.dynamicCols[colIdx] && r.dynamicCols[colIdx].val && r.dynamicCols[colIdx].val.trim().length > 2);
+            if (validRows.length === 0) return `<div class="text-slate-400 text-center py-6 italic bg-slate-50 rounded-3xl border border-dashed border-slate-200">${t("noData")}</div>`;
+            
+            const bgClass = tMap[colorTheme]?.bg || 'bg-slate-50';
+            const borderClass = tMap[colorTheme]?.border || 'border-slate-200';
+            const textClass = tMap[colorTheme]?.text || 'text-slate-700';
+
+            // ຈັດກຸ່ມອັດຕະໂນມັດສຳລັບຫົວຂໍ້ 0 ຫາ 4 (ຕັ້ງແຕ່ "ສິ່ງສຳຄັນ..." ເຖິງ "ອຸປະສັກ...")
+            if (colIdx >= 0 && colIdx <= 4) {
+                let groups = [];
+                
+                if (colIdx === 4) {
+                    // ໝວດໝູ່ສຳລັບ "ອຸປະສັກ ແລະ ສິ່ງທ້າທາຍ"
+                    groups = [
+                        { title: state.lang === 'la' ? "ງົບປະມານ ແລະ ເວລາ" : "Budget & Time", icon: '⏳', items: [], regex: /ງົບ|ທຶນ|ເງິນ|ຄ່າໃຊ້ຈ່າຍ|ເວລາ|ຊ້າ|budget|fund|money|time|cost|late|delay/i },
+                        { title: state.lang === 'la' ? "ອຸປະກອນ ແລະ ລະບົບ" : "Equipment & Systems", icon: '💻', items: [], regex: /ອຸປະກອນ|ເຄື່ອງ|ວັດຖຸ|ຢາ|ອິນເຕີເນັດ|ສັນຍານ|ຄອມ|ແທັບເລັດ|ພາຫະນະ|ລົດ|equipment|device|tool|supply|internet|network|computer|vehicle/i },
+                        { title: state.lang === 'la' ? "ຄວາມຮູ້ ແລະ ບຸກຄະລາກອນ" : "Capacity & Staff", icon: '👥', items: [], regex: /ຄົນ|ພະນັກງານ|ເຂົ້າໃຈ|ຍາກ|ຊັບຊ້ອນ|staff|personnel|understand|complex|hard|difficult/i },
+                        { title: state.lang === 'la' ? "ອື່ນໆ" : "Other", icon: '📝', items: [], regex: /.*/ }
+                    ];
+                } else {
+                    // ໝວດໝູ່ສຳລັບການຮຽນຮູ້ ແລະ ການນຳໃຊ້ (0, 1, 2, 3)
+                    groups = [
+                        { title: state.lang === 'la' ? "ຄຸ້ມຄອງຂໍ້ມູນ ແລະ ລາຍງານ" : "Data Management & Reporting", icon: '📊', items: [], regex: /ຂໍ້ມູນ|ລາຍງານ|ສະຫຼຸບ|ລະບົບ|dhis2|rdqa|ຄຸນນະພາບ|ຕົວເລກ|ປຽບທຽບ|ບັນທຶກ|ແບບຟອມ|data|report|system|quality|form/i },
+                        { title: state.lang === 'la' ? "ເຕັກນິກການແພດ ແລະ ກວດພະຍາດ" : "Clinical & Medical", icon: '🩺', items: [], regex: /ກວດ|ທ້ອງ|ແມ່|ຊ່ອງຄອດ|anc|ຝາກ|ເກີດ|ຄອດ|ມົດລູກ|ເດັກ|eenc|ຟື້ນ|ໃໝ່|ລູກ|ສາຍແຮ່|ອະນາໄມ|ເລືອດ|ຊິງ|ຊັ່ງ|ນ້ຳໜັກ|ແທກ|ລວງສູງ|mam|sam|assess|check|exam|pregnant|mother|delivery|child|baby|weight|height|muac|nutrition|malnutrition|rutf|infant|ປິ່ນປົວ/i },
+                        { title: state.lang === 'la' ? "ການຖ່າຍທອດ ແລະ ຕິດຕາມຊຸກຍູ້" : "Training & Supervision", icon: '🎓', items: [], regex: /ສອນ|ຖ່າຍທອດ|ແນະນຳ|ຝຶກ|ອົບຮົມ|ບອກ|ສື່ສານ|ໂຄສະນາ|ຕິດຕາມ|ຊຸກຍູ້|ປະເມີນ|train|teach|instruct|guide|explain|share|mentor|advise|educate|supervise|monitor/i },
+                        { title: state.lang === 'la' ? "ອື່ນໆ" : "Other", icon: '📝', items: [], regex: /.*/ }
+                    ];
+                }
+
+                // ທຳການຄັດແຍກຂໍ້ມູນເຂົ້າແຕ່ລະກຸ່ມ
+                validRows.forEach(r => {
+                    const text = r.dynamicCols[colIdx].val.toLowerCase();
+                    let matched = false;
+                    for (let i = 0; i < groups.length - 1; i++) {
+                        if (groups[i].regex.test(text)) {
+                            groups[i].items.push(r);
+                            matched = true;
+                            break;
+                        }
+                    }
+                    if (!matched) groups[groups.length - 1].items.push(r); // ເຂົ້າກຸ່ມ "ອື່ນໆ" ຖ້າບໍ່ກົງກັບເງື່ອນໄຂໃດເລີຍ
+                });
+
+                return `
+                    <div class="space-y-8">
+                        ${groups.filter(g => g.items.length > 0).map(g => `
+                            <div class="animate-in fade-in duration-500">
+                                <h4 class="text-sm font-black ${textClass} mb-4 flex items-center gap-2 border-b-2 border-slate-100 pb-2 uppercase tracking-widest">
+                                    <span class="text-xl">${g.icon}</span> ${g.title} (${g.items.length})
+                                </h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    ${g.items.map(r => {
+                                        let text = r.dynamicCols[colIdx].val.trim();
+                                        let contentHtml = formatTextWithBullets(text, textClass);
+                                        return `
+                                        <div class="${bgClass} p-4 rounded-2xl border ${borderClass} text-sm font-medium shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
+                                            <div class="leading-relaxed ${textClass} w-full">${contentHtml}</div>
+                                        </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            // ສຳລັບຫົວຂໍ້ອື່ນໆ (index > 4) ທີ່ບໍ່ຕ້ອງການຈັດກຸ່ມ
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${validRows.map(r => {
+                        let text = r.dynamicCols[colIdx].val.trim();
+                        let contentHtml = formatTextWithBullets(text, textClass);
+
+                        return `
+                        <div class="${bgClass} p-4 rounded-2xl border ${borderClass} text-sm font-medium shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                            <div class="leading-relaxed ${textClass} w-full">${contentHtml}</div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function renderKPICard(title, value, unit, color, icon) {
+            const colors = {
+                blue: 'bg-blue-50 border-blue-100 text-blue-700 ring-blue-200',
+                emerald: 'bg-emerald-50 border-emerald-100 text-emerald-700 ring-emerald-200',
+                indigo: 'bg-indigo-50 border-indigo-100 text-indigo-700 ring-indigo-200',
+                pink: 'bg-pink-50 border-pink-100 text-pink-700 ring-pink-200',
+                orange: 'bg-orange-50 border-orange-100 text-orange-700 ring-orange-200'
+            };
+            return `
+                <div class="${colors[color]} rounded-2xl p-5 border flex flex-col items-center justify-center text-center shadow-sm hover:shadow-md transition-all ring-1">
+                    <span class="text-2xl mb-2">${icon}</span>
+                    <span class="opacity-70 text-[10px] font-black uppercase tracking-widest mb-1">${title}</span>
+                    <div class="flex flex-col items-center">
+                        <span class="text-2xl font-black tracking-tight leading-tight">${value}</span>
+                        <span class="text-xs font-bold opacity-80 mt-0.5">${unit}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Q2 Examples List Rendering
+        function renderGroupedQ2(filtered) {
+            const validRows = filtered.filter(r => r.q2_raw && r.q2_raw.trim().length > 2);
+            if (validRows.length === 0) return `<div class="text-slate-400 text-center py-10 italic bg-slate-50 rounded-3xl border border-dashed border-slate-200">${t("noData")}</div>`;
+
+            const groups = [
+                { title: t("q2Group1"), icon: '🩺', color: 'teal', regex: /ກວດ|ທ້ອງ|ແມ່|ຊ່ອງຄອດ|anc|ຝາກ|ເກີດ|ຄອດ|ມົດລູກ|ເດັກ|eenc|ຟື້ນ|ໃໝ່|ລູກ|ສາຍແຮ່|ອະນາໄມ|ເລືອດ|ຊິງ|ຊັ່ງ|ນ້ຳໜັກ|ແທກ|ລວງສູງ|mam|sam|assess|check|exam|pregnant|mother|delivery|child|baby|weight|height|muac|nutrition|malnutrition|rutf|infant/i, items: [] },
+                { title: t("q2Group2"), icon: '🎓', color: 'blue', regex: /ສອນ|ຖ່າຍທອດ|ແນະນຳ|ຝຶກ|ອົບຮົມ|ບອກ|ສື່ສານ|ໂຄສະນາ|train|teach|instruct|guide|explain|share|mentor|advise|educate|disseminate|transfer/i, items: [] },
+                { title: t("q2Group3"), icon: '📋', color: 'purple', regex: /ຕິດຕາມ|ລົງ|ສຸກສາລາ|ຊຸກຍູ້|ປະເມີນ|ວາງແຜນ|ສ້າງແຜນ|follow|monitor|evaluate|plan|supervise|visit|support|assess|checkup/i, items: [] },
+                { title: t("q2Group4"), icon: '📝', color: 'slate', regex: /.*/, items: [] }
+            ];
+
+            validRows.forEach(r => {
+                const text = r.q2_raw.toLowerCase();
+                let matched = false;
+                for (let i = 0; i < 3; i++) {
+                    if (groups[i].regex.test(text)) { groups[i].items.push(r); matched = true; break; }
+                }
+                if (!matched) groups[3].items.push(r);
+            });
+
+            return `
+                <div class="space-y-10">
+                    ${groups.filter(g => g.items.length > 0).map(g => `
+                        <div>
+                            <h4 class="text-sm font-black ${tMap[g.color].text} mb-4 flex items-center gap-2 border-b-2 border-slate-100 pb-2 uppercase tracking-widest">
+                                <span class="text-xl">${g.icon}</span> ${g.title} (${g.items.length})
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                ${g.items.map(item => `
+                                    <div class="${tMap[g.color].bg} p-4 rounded-2xl border ${tMap[g.color].border} text-sm font-medium leading-relaxed shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
+                                        <span class="${tMap[g.color].text}">${item.q2_raw}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Q3 Obstacles List Rendering
+        function renderQ3List(filtered) {
+            const validRows = filtered.filter(r => r.q3_raw && r.q3_raw.trim().length > 2);
+            if (validRows.length === 0) return `<div class="text-slate-400 text-center py-6 italic bg-slate-50 rounded-3xl border border-dashed border-slate-200">${t("noObstacles")}</div>`;
+            
+            return `
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    ${validRows.map(r => `
+                        <div class="bg-red-50 p-4 rounded-2xl border border-red-100 text-sm text-red-900 font-medium shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                            <div class="flex gap-3">
+                                <span class="text-red-300">●</span>
+                                <span>${r.q3_raw}</span>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Q4 Needed Support Rendering
+        function renderGroupedQ4(filtered) {
+            const validRows = filtered.filter(r => r.q4_raw && r.q4_raw.trim().length > 2);
+            if (validRows.length === 0) return `<div class="text-slate-400 text-center py-10 italic bg-slate-50 rounded-3xl border border-dashed border-slate-200">${t("noSupport")}</div>`;
+
+            const groups = [
+                { title: t("q4Group1"), icon: '💰', color: 'teal', regex: /ງົບ|ທຶນ|ເງິນ|ຄ່າໃຊ້ຈ່າຍ|ເບ້ຍລ້ຽງ|budget|fund|money|allowance|financial|cost/i, items: [] },
+                { title: t("q4Group2"), icon: '🎓', color: 'blue', regex: /ອົບ|ຮຽນ|ຝຶກ|ສອນ|ຕິດຕາມ|ຊ່ຽວຊານ|ຄວາມຮູ້|ແນະນຳ|ຊ່ວຍເຫຼືອ|ສະໜັບສະໜູນ|ຍົກລະດັບ|ລົງຊຸກຍູ້|ເພີ່ມເຕີມ|train|study|course|knowledge|expert|supervision|mentor/i, items: [] },
+                { title: t("q4Group3"), icon: '📦', color: 'orange', regex: /ອຸປະກອນ|ເຄື່ອງ|ວັດຖຸ|ຢາ|ສະໜອງ|ຊິງ|ຊັ່ງ|ນ້ຳໜັກ|ສ່ວນສູງ|ເຄື່ອງມື|ປຶ້ມ|ຄູ່ມື|ແບບຟອມ|ມາດຕະຖານ|equipment|device|tool|supply|medicine|scale|height|book|guide|form|standard/i, items: [] },
+                { title: t("q4Group4"), icon: '📝', color: 'slate', regex: /.*/, items: [] }
+            ];
+
+            validRows.forEach(r => {
+                const text = r.q4_raw.toLowerCase();
+                let matched = false;
+                for (let i = 0; i < 3; i++) {
+                    if (groups[i].regex.test(text)) { groups[i].items.push(r); matched = true; break; }
+                }
+                if (!matched) groups[3].items.push(r);
+            });
+
+            return `
+                <div class="space-y-10">
+                    ${groups.filter(g => g.items.length > 0).map(g => `
+                        <div class="animate-in fade-in duration-500">
+                            <h4 class="text-sm font-black ${tMap[g.color]?.text || 'text-slate-700'} mb-4 flex items-center gap-2 border-b-2 border-slate-100 pb-2 uppercase tracking-widest">
+                                <span class="text-xl">${g.icon}</span> ${g.title} (${g.items.length})
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                ${g.items.map(item => `
+                                    <div class="${tMap[g.color]?.bg || 'bg-slate-50'} p-4 rounded-2xl border ${tMap[g.color]?.border || 'border-slate-200'} text-sm font-medium leading-relaxed shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                                        <div class="flex gap-3">
+                                            <span class="${tMap[g.color]?.text || 'text-slate-400'}">★</span>
+                                            <span>${item.q4_raw}</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // ---------------------------------------------------------
+        // 🤖 AI Data Assistant Integration (Gemini 2.5 Flash API)
+        // ---------------------------------------------------------
+        async function handleAIChatSubmit(e) {
+            e.preventDefault();
+            
+            const inputField = document.getElementById('ai-chat-input');
+            const query = inputField.value.trim();
+            if (!query) return;
+
+            // Guard: Check if we have dataset loaded to provide context
+            if (state.rawData.length === 0) {
+                showToast(t("aiNoContext"), "error");
+                return;
+            }
+
+            // Append user message to Chatbox
+            appendChatMessage("user", query);
+            inputField.value = '';
+
+            // Render Loader Message for AI
+            const loadingMsgId = appendChatMessage("ai", t("aiThinking"), true);
+
+            // Construct Dataset Summary context for Gemini 
+            const filtered = getFilteredData();
+            const kpis = calculateKPIs(filtered);
+            
+            const hasNewFormat = state.rawData[0].dynamicCols && state.rawData[0].dynamicCols.length > 0;
+            let sampleResponsesData = '';
+            
+            if (hasNewFormat) {
+                state.rawData[0].dynamicCols.forEach((col, idx) => {
+                    const responses = filtered.slice(0, 10).map(r => r.dynamicCols[idx].val).filter(Boolean).join('\n - ');
+                    
+                    let cleanKey = col.key.replace(/^\d+[\.\)]?\s*/, '').trim();
+                    let title = cleanKey;
+                    if (state.lang === 'la' && !/[\u0E80-\u0EFF]/.test(cleanKey)) {
+                        title = translations.la.dynamicTitles[idx] || cleanKey;
+                    } else if (state.lang === 'en' && cleanKey.length > 45) {
+                        title = translations.en.dynamicTitles[idx] || cleanKey;
+                    }
+                    
+                    sampleResponsesData += `\nSection: ${title}\n - ${responses || 'No data recorded'}\n`;
+                });
+            } else {
+                const first15_Q2 = filtered.slice(0, 15).map(r => r.q2_raw).filter(Boolean).join('\n - ');
+                const first15_Q3 = filtered.slice(0, 15).map(r => r.q3_raw).filter(Boolean).join('\n - ');
+                const first15_Q4 = filtered.slice(0, 15).map(r => r.q4_raw).filter(Boolean).join('\n - ');
+
+                sampleResponsesData = `
+                    Sample responses of Examples of Skill/Knowledge Application:
+                    ${first15_Q2 ? '\n - ' + first15_Q2 : 'No data recorded'}
+
+                    Sample responses of Obstacles & Challenges:
+                    ${first15_Q3 ? '\n - ' + first15_Q3 : 'No obstacles reported'}
+
+                    Sample responses of Needed Support & Assistance:
+                    ${first15_Q4 ? '\n - ' + first15_Q4 : 'No support requests registered'}
+                `;
+            }
+
+            const systemPrompt = `You are a professional, senior data analyst reviewing a health post-training monitoring follow-up dataset. 
+            Here is the summary of the dataset currently filtered and loaded on the user's screen:
+            - Active Language Selected: ${state.lang === 'la' ? 'Lao' : 'English'}
+            - Total respondents: ${kpis.total}
+            - Skill Application rate: ${kpis.usedPct}%
+            - Gender demographics: Male: ${kpis.maleCount} (${kpis.malePct}%), Female: ${kpis.femaleCount} (${kpis.femalePct}%)
+            
+            ${sampleResponsesData}
+
+            Please strictly answer the user's questions based on this dataset. Always respond in ${state.lang === 'la' ? 'Lao language' : 'English language'} as requested. Be friendly, analytically precise, structured, and informative. Use markdown lists where appropriate to make information clear and easy to read.`;
+
+            // Prepare API Request Payload
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            // Build conversation history format for API payload
+            const conversationContents = [];
+            
+            // Add current context turn first
+            conversationContents.push({
+                role: "user",
+                parts: [{ text: `${systemPrompt}\n\nUser Query: ${query}` }]
+            });
+
+            let delay = 1000;
+            let aiTextResponse = null;
+
+            // Exponential backoff retry mechanism (max 5 times)
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: conversationContents })
+                    });
+                    
+                    if (!response.ok) throw new Error('API request failed');
+                    
+                    const result = await response.json();
+                    aiTextResponse = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (aiTextResponse) break;
+                } catch (err) {
+                    if (i === 4) {
+                        break;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2; // exponential increase
+                }
+            }
+
+            // Remove AI typing loaders
+            const loaderElem = document.getElementById(loadingMsgId);
+            if (loaderElem) loaderElem.remove();
+
+            if (aiTextResponse) {
+                appendChatMessage("ai", aiTextResponse);
+            } else {
+                appendChatMessage("ai", t("aiError"));
+            }
+        }
+
+        // Helper to output styled messages in the custom chat UI box
+        function appendChatMessage(role, messageText, isLoader = false) {
+            const chatContainer = document.getElementById('chat-messages-container');
+            const messageId = 'msg-' + Math.random().toString(36).substr(2, 9);
+
+            const isUser = role === 'user';
+            
+            const msgHtml = `
+                <div id="${messageId}" class="flex gap-3 ${isUser ? 'justify-end' : ''} animate-fade-in">
+                    ${!isUser ? `<div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center text-xs font-bold shadow-md">AI</div>` : ''}
+                    <div class="${isUser ? 'bg-teal-600 text-white rounded-3xl p-3.5 max-w-[85%] text-sm font-semibold shadow-sm' : 'bg-white border border-slate-200 text-slate-800 rounded-3xl p-3.5 max-w-[85%] text-sm leading-relaxed'}">
+                        ${isLoader ? `<div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-teal-600 animate-bounce"></span><span class="w-2 h-2 rounded-full bg-teal-600 animate-bounce [animation-delay:0.2s]"></span><span class="w-2 h-2 rounded-full bg-teal-600 animate-bounce [animation-delay:0.4s]"></span><span class="text-xs font-bold text-slate-500 ml-1.5">${messageText}</span></div>` : `<p class="whitespace-pre-line">${messageText.trim()}</p>`}
+                    </div>
+                    ${isUser ? `<div class="w-8 h-8 rounded-xl bg-slate-300 text-slate-700 flex items-center justify-center text-xs font-black shadow-md">ME</div>` : ''}
+                </div>
+            `;
+
+            chatContainer.insertAdjacentHTML('beforeend', msgHtml);
+            chatContainer.scrollTop = chatContainer.scrollHeight; // Auto Scroll down to view new message
+
+            return messageId;
+        }
+
+        // Export PDF Function using html2pdf
+        function exportToPDF() {
+            showLoading(true);
+            const opt = {
+                margin:       [0.4, 0.4, 0.4, 0.4],
+                filename:     'IMAM_OPD_Dashboard_Report.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, letterRendering: true },
+                jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+
+            const element = document.getElementById('dashboard-printable-area');
+            window.html2pdf().set(opt).from(element).save().then(() => {
+                showLoading(false);
+                showToast(t("exportSuccessPdf"));
+            }).catch((err) => {
+                console.error(err);
+                showLoading(false);
+                showToast(t("exportErrorPdf"), "error");
+            });
+        }
+
+        // Export Word Doc Function
+        function exportToWord() {
+            showLoading(true);
+            try {
+                const currentFileName = state.isCustomFile ? state.fileName.replace(/\.[^/.]+$/, "") : "";
+                const kpis = calculateKPIs(getFilteredData());
+
+                let sectionsHTML = '';
+                const hasNewFormat = state.rawData[0].dynamicCols && state.rawData[0].dynamicCols.length > 0;
+                
+                if (hasNewFormat) {
+                    const cols = state.rawData[0].dynamicCols;
+                    cols.forEach((colObj, idx) => {
+                        let cleanKey = colObj.key.replace(/^\d+[\.\)]?\s*/, '').trim();
+                        let sectionTitle = cleanKey;
+                        
+                        if (state.lang === 'la' && !/[\u0E80-\u0EFF]/.test(cleanKey)) {
+                            sectionTitle = translations.la.dynamicTitles[idx] || cleanKey;
+                        } else if (state.lang === 'en' && cleanKey.length > 45) {
+                            sectionTitle = translations.en.dynamicTitles[idx] || cleanKey;
+                        }
+                        
+                        const el = document.getElementById(`dynamic-section-${idx}`);
+                        sectionsHTML += `<h2>${sectionTitle}</h2>`;
+                        sectionsHTML += el ? el.innerHTML : t("noData");
+                    });
+                } else {
+                    const q2Element = document.getElementById('q2-section');
+                    const q3Element = document.getElementById('q3-section');
+                    const q4Element = document.getElementById('q4-section');
+
+                    sectionsHTML += `<h2>💡 ${t("section1Title")}</h2>`;
+                    sectionsHTML += q2Element ? q2Element.innerHTML : t("noData");
+                    sectionsHTML += `<h2>⚠️ ${t("section2Title")}</h2>`;
+                    sectionsHTML += q3Element ? q3Element.innerHTML : t("noObstacles");
+                    sectionsHTML += `<h2>🚀 ${t("section3Title")}</h2>`;
+                    sectionsHTML += q4Element ? q4Element.innerHTML : t("noSupport");
+                }
+
+                const htmlContent = `
+                  <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                  <head>
+                    <meta charset="utf-8">
+                    <title>${t("title")} Export</title>
+                    <style>
+                      body { font-family: 'Segoe UI', Arial, sans-serif; line-height: 1.6; color: #333333; }
+                      h1 { color: #0d9488; font-size: 24px; border-bottom: 2px solid #0d9488; padding-bottom: 8px; }
+                      h2 { color: #0f766e; font-size: 18px; margin-top: 24px; }
+                      .kpi-container { background: #f0fdfa; border: 1px solid #ccfbf1; padding: 15px; border-radius: 10px; margin-bottom: 20px; }
+                      .kpi-value { font-size: 16px; font-weight: bold; color: #0f766e; }
+                      .card-content { background: #f9fafb; border: 1px solid #e5e7eb; padding: 10px; margin-bottom: 8px; border-radius: 6px; }
+                    </style>
+                  </head>
+                  <body>
+                    <h1>${t("reportTitle")} ${currentFileName ? `(${currentFileName})` : ''}</h1>
+                    <p>${t("reportDate")}: ${new Date().toLocaleDateString(state.lang === 'la' ? 'lo-LA' : 'en-US')}</p>
+                    
+                    <div class="kpi-container">
+                      <div class="kpi-value">📊 ${t("kpiTotal")}:</div>
+                      <ul>
+                        <li>${t("kpiTotal")}: ${kpis.total} ${t("unitPeople")}</li>
+                        <li>${t("kpiApplied")}: ${kpis.usedPct}${t("unitPct")}</li>
+                        <li>${t("kpiMale")}: ${kpis.maleCount} ${t("unitPeople")} (${kpis.malePct}%)</li>
+                        <li>${t("kpiFemale")}: ${kpis.femaleCount} ${t("unitPeople")} (${kpis.femalePct}%)</li>
+                      </ul>
+                    </div>
+
+                    ${sectionsHTML}
+                  </body>
+                  </html>
+                `;
+
+                const blob = new Blob(['\ufeff' + htmlContent], { type: 'application/msword;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Report_${currentFileName}_${new Date().toISOString().slice(0,10)}.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast(t("exportSuccessWord"));
+            } catch (e) {
+                console.error(e);
+                showToast(t("exportErrorWord"), "error");
+            } finally {
+                showLoading(false);
+            }
+        }
+    </script>
+</body>
+</html>
